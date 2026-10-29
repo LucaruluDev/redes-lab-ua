@@ -1,0 +1,12 @@
+{
+  "name": "redes-lab-ua",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Estudio interactivo de las prácticas 1 y 2 de Redes de Computadores",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/serve.mjs"
+  }
+}
