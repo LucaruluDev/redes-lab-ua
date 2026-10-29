@@ -34,3 +34,11 @@ El paquete público contiene código, contenido original, pruebas y documentaci�
 Las capturas son simuladas y se identifican como tales. El laboratorio implementa un subconjunto de filtros con IPv4 exterior; no sustituye el analizador real de Wireshark. La fragmentación supone cabeceras del mismo tamaño y un datagrama original sin fragmentar. Los tiempos, pesos y nota del simulacro son criterios de entrenamiento, no un formato oficial confirmado.
 
 El navegador conserva hasta 100 resúmenes de simulacro y las 20 revisiones completas más recientes. No hay sincronización entre dispositivos: utiliza exportar/importar. La revisión técnica detecta y corrige varias erratas históricas, detalladas en [quality.md](quality.md).
+
+## Publicación comprobada
+
+GitHub Pages: https://lucaruludev.github.io/redes-lab-ua/
+
+Repositorio público: https://github.com/LucaruluDev/redes-lab-ua
+
+La ejecución [40866116070](https://github.com/LucaruluDev/redes-lab-ua/actions/runs/40866116070) completó las pruebas, compilación y despliegue. Se abrió la URL pública, se comprobó la calculadora de subredes y se filtraron los Echo Request del laboratorio (dos paquetes). No hubo errores de ejecución en esa revisión pública. HTTPS activo.

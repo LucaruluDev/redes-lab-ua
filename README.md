@@ -1,5 +1,7 @@
 # REDES LAB
 
+**[Abrir REDES LAB](https://lucaruludev.github.io/redes-lab-ua/)** · [Repositorio](https://github.com/LucaruluDev/redes-lab-ua)
+
 Plataforma gratuita de estudio de las prácticas 1 y 2 de Redes de Computadores, Universidad de Alicante, curso 2026–2027. Une explicaciones, preguntas razonadas y laboratorios que permiten seguir qué sucede en cada capa.
 
 Proyecto independiente de entrenamiento. No es una aplicación oficial de la universidad ni reproduce el examen futuro.
