@@ -1,0 +1,132 @@
+.exam-labs [hidden] {
+  display: none;
+}
+
+.exam-labs .lab-values {
+  margin: 18px 0;
+}
+
+.exam-labs .lab-values dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.exam-labs .lab-activity {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+}
+
+.exam-labs summary {
+  color: var(--cyan);
+  cursor: pointer;
+}
+
+.exam-labs .lab-answer[open] > div,
+.exam-labs #lab-filter-help[open] > p {
+  padding-top: 8px;
+}
+
+.exam-labs .lab-activity p:last-child,
+.exam-labs .lab-answer p:last-child {
+  margin-bottom: 0;
+}
+
+.exam-labs .lab-activity input {
+  display: block;
+  max-width: 24rem;
+  margin-top: 6px;
+}
+
+.exam-labs .lab-activity [data-prediction]:not(:empty) {
+  margin: 8px 0;
+}
+
+.exam-labs .lab-stepper {
+  margin-block: 14px;
+}
+
+.exam-labs .lab-source {
+  margin: 22px 0 0;
+}
+
+.exam-labs .lab-diagram {
+  margin: 16px 0;
+}
+
+.exam-labs .lab-diagram-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.exam-labs .lab-diagram svg {
+  display: block;
+  margin-inline: auto;
+  width: min(100%, 560px);
+  max-width: none;
+}
+
+.exam-labs .lab-diagram:has([data-lab-zoom]:checked) svg {
+  width: 720px;
+}
+
+.exam-labs .lab-diagram .check-label {
+  margin: 8px 0 0;
+}
+
+.exam-labs .lab-diagram text {
+  fill: var(--text);
+  font-size: 15px;
+  text-anchor: middle;
+}
+
+.exam-labs .lab-node {
+  fill: var(--panel2);
+  stroke: var(--line);
+}
+
+.exam-labs .lab-node.current {
+  stroke: var(--cyan);
+  stroke-width: 2;
+}
+
+.exam-labs .lab-line {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.exam-labs .lab-flow {
+  stroke: var(--cyan);
+  stroke-width: 3;
+  animation: lab-flow-appear .35s ease-out both;
+}
+
+.exam-labs .lab-chosen {
+  background: var(--panel2);
+}
+
+@keyframes lab-flow-appear {
+  from { opacity: .25; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 520px) {
+  .exam-labs .fields,
+  .exam-labs .fields.two {
+    grid-template-columns: 1fr;
+  }
+
+  .exam-labs .lab-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exam-labs .lab-flow {
+    animation: none;
+  }
+}

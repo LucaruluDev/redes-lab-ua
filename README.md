@@ -1,12 +1,12 @@
 # REDES LAB
 
-**[Abrir REDES LAB](https://lucaruludev.github.io/redes-lab-ua/)** · [Repositorio](https://github.com/LucaruluDev/redes-lab-ua)
+**[Abrir REDES LAB](https://lucaruludev.github.io/redes-lab-ua/#home)** · [Repositorio](https://github.com/LucaruluDev/redes-lab-ua)
 
-Plataforma gratuita de estudio de las prácticas 1 y 2 de Redes de Computadores, Universidad de Alicante, curso 2026–2027. Une explicaciones, preguntas razonadas y laboratorios que permiten seguir qué sucede en cada capa.
+Plataforma gratuita de estudio de las prácticas 1 a 4 de Redes de Computadores, Universidad de Alicante, curso 2026–2027. Desde la portada puedes elegir examen y pasar de uno a otro con el selector de la cabecera. Cada examen tiene su propio temario, entrenamiento, simulacro y progreso.
 
 Proyecto independiente de entrenamiento. No es una aplicación oficial de la universidad ni reproduce el examen futuro.
 
-## Qué incluye
+## Primer examen · Prácticas 1 y 2
 
 - Ocho bloques de teoría en español, con ejemplos, ejercicios resueltos y diagramas SVG originales.
 - Preguntas de entrenamiento por tema y dificultad, corrección inmediata, marcadores y repaso de errores.
@@ -31,6 +31,18 @@ El banco inicial contiene **160 preguntas originales**, con respuesta, explicaci
 | Estadísticas y rendimiento | 10 |
 
 Se priorizó la variedad y verificación de estas preguntas frente a completar una cifra de 200 mediante reformulaciones. El banco está preparado para ampliarse. El repaso incluye además 64 flashcards y 16 trampas fundamentadas en los puntos clave docentes.
+
+La portada del primer examen está en `#examen1`. Los enlaces anteriores como `#temario/2`, `#test/6`, `#exam`, `#exercises`, `#wireshark` y `#stats` siguen abriendo módulos del primer examen. `#home` es el selector de preparación.
+
+## Segundo examen · Prácticas 3 y 4
+
+- Ocho bloques de teoría explicados desde cero, con diagramas SVG, ejemplos resueltos, comandos, errores frecuentes y glosario consultable.
+- 160 preguntas originales con corrección razonada, filtros por bloque y dificultad, marcadores y repaso de fallos propios de este examen.
+- 40 ejercicios escritos con campos comprobables o rúbricas, y modo **Papel y boli** para resolver el enunciado antes de consultar ayudas o soluciones.
+- Cuatro laboratorios de TCP y MTU del camino, encaminamiento estático, NAT/PAT y Wireshark simulado con trazas TCP, UDP y DHCPv4.
+- 67 flashcards, chuleta móvil, estadísticas e historial de simulacros del segundo examen.
+
+El simulacro de `#examen2/simulacro` permite configurar duración, cantidad, dificultad, distribución por bloques, proporción de test y escrito, puntuación, penalización y momento de la corrección. La aplicación muestra el aviso de formato provisional mientras esté pendiente la confirmación docente. Consulta [fuentes y cobertura](docs/examen-2.md) y [preguntas pendientes para el profesorado](PENDIENTES_EXAMEN_2.md).
 
 ## Ejecutar en tu ordenador
 
@@ -59,21 +71,31 @@ También puede servirse el contenido de `dist/` desde cualquier alojamiento est�
 
 ```text
 src/
-  app.js          navegación, sesiones y componentes de la interfaz
-  styles.css      diseño adaptable y temas de color
-  content.js      teoría, flashcards y trampas del profesor
-  questions.js    banco estructurado de preguntas originales
-  diagrams.js     diagramas SVG originales
-  engine.js       cálculos y simulaciones sin efectos secundarios
-  progress.js     validación, puntuación y almacenamiento del progreso
-tests/            verificaciones de lógica y datos
-scripts/          servidor local y preparación de archivos públicos
-docs/quality.md   fuentes, contraste técnico, erratas y límites
+  app.js             navegación y aplicación del primer examen
+  content.js         teoría, flashcards y trampas de P1–P2
+  questions.js       banco de P1–P2
+  diagrams.js        diagramas SVG del primer examen
+  engine.js          cálculos y simulaciones compartidos
+  progress.js        progreso del primer examen
+  study-progress.js  progreso adicional y copia combinada
+  styles.css         diseño adaptable y temas de color
+  examen2/
+    practica3.js     temas, preguntas, ejercicios, flashcards y glosario de P3
+    practica4.js     temas, preguntas, ejercicios, flashcards y glosario de P4
+    data.js          agregación de datos, referencias y chuleta
+    config.js        formato oficial y valores de entrenamiento
+    assessment.js    selección y corrección del simulacro de P3–P4
+    labs.js          interacción de los laboratorios del segundo examen
+    lab-engine.js    lógica y capturas simuladas del segundo examen
+tests/               pruebas de lógica, compatibilidad y datos
+scripts/             servidor local y preparación de archivos públicos
+docs/quality.md      contraste técnico de P1–P2
+docs/examen-2.md     inventario y cobertura de P3–P4
 ```
 
 ## Ampliar preguntas
 
-Añade un registro a `src/questions.js` con el mismo esquema que los existentes:
+Para el primer examen, añade un registro a `src/questions.js` con el mismo esquema que los existentes.
 
 ```js
 {
@@ -93,19 +115,38 @@ Añade un registro a `src/questions.js` con el mismo esquema que los existentes:
 
 Antes de publicar cambios, ejecuta `npm test` y revisa la pregunta en el navegador. Si corriges el significado de una pregunta existente, valora crear un ID nuevo para que sus estadísticas antiguas no representen otra pregunta.
 
+Para el segundo examen, añade el registro en `src/examen2/practica3.js` o `src/examen2/practica4.js`. Los campos `exam`, `practice` y `topic` identifican el examen 2, la práctica 3 o 4 y un bloque como `p3-2` o `p4-1`. Usa un ID disponible con formato `E2-P3-###` o `E2-P4-###`, cuatro opciones, un único índice correcto y una explicación que permita descartar las alternativas. En `source` indica el documento, página o sesión. En `concepts` usa las claves de `glossary` que hagan falta para resolverla.
+
+## Añadir ejercicios escritos
+
+Añade el ejercicio a `exercises` en la práctica correspondiente con un ID disponible de la forma `E2-X3-###` o `E2-X4-###`. Declara `topic`, `practice`, `type`, `source`, `prompt`, `hint`, `solution` y `rubric`. Puedes incluir `context: { headers, rows }` o un `diagram` con los datos del enunciado. Las pistas y la solución se revelan después de resolver el ejercicio en modo Papel y boli.
+
+En cada campo verificable define `label`, `answers` con las variantes equivalentes admitidas y `feedback` con el error que debe revisarse. El corrector compara valores y normaliza mayúsculas y espacios de forma predeterminada. Usa `caseSensitive: true` cuando un comando distinga mayúsculas y minúsculas. Para un ejercicio abierto, pon `fields: []` y describe en la rúbrica los elementos que el alumno debe verificar. El simulacro puntuable utiliza ejercicios con campos verificables.
+
 ## Modificar el temario
 
 Cada elemento de `topics` en `src/content.js` tiene identificación, título, descripción, referencia de conceptos, secciones, ejemplos, fórmulas, trampas y ejercicios resueltos. Mantén los identificadores 1–8, utilizados también en preguntas y estadísticas. Los diagramas se generan en `src/diagrams.js`; no se incorporan imágenes de documentos protegidos. La revisión de contradicciones y los supuestos de cálculo están en [la auditoría técnica](docs/quality.md).
 
+En P3–P4, `topics` vive en los módulos de cada práctica. Usa una clave `p3-N` o `p4-N`, introducción, secciones, ejemplos resueltos, comandos, errores habituales, resumen y referencia. Identifica los conocimientos previos en `prerequisites` y las ampliaciones en `complement`. Los diagramas admiten los tipos `header`, `sequence` y `flow`. Utiliza `E2-F3-###` o `E2-F4-###` para nuevas flashcards, y actualiza la cobertura al añadir o cambiar un bloque. [Inventario y tabla de cobertura de P3–P4](docs/examen-2.md)
+
+## Actualizar el formato del segundo examen
+
+Las indicaciones docentes se incorporan en [src/examen2/config.js](src/examen2/config.js), dentro de `exam2Config.official`. Introduce únicamente lo confirmado en `date`, `durationMinutes`, `questionCount`, `exerciseTypes`, `writtenPercent`, `weights`, `wrongPenalty`, `priorityTopics`, `teacherNotes` y `sources`. Los pesos de test y escritos son `weights.test` y `weights.written`. Para `priorityTopics`, usa los identificadores de los bloques marcados por el profesor.
+
+Mantén `status: 'provisional'` mientras esté pendiente la confirmación del formato. Cuando cambie a `confirmed`, los valores numéricos proporcionados se usan como valores iniciales del simulacro, y los bloques prioritarios pasan a tener un peso inicial mayor. Los campos sin valor siguen usando el ajuste de entrenamiento. `exerciseTypes` y `teacherNotes` muestran indicaciones al alumno. Si la pauta oficial requiere un tipo de respuesta o una corrección nuevos, revisa también `assessment.js` y `mock.js`.
+
 ## Progreso y privacidad
 
-No hay cuentas ni servicio de seguimiento. El progreso se guarda en el almacenamiento local del navegador utilizado. Puede perderse al borrar sus datos, usar navegación privada o cambiar de dispositivo; utiliza la exportación si quieres conservarlo. La importación valida el formato. El historial del simulacro y las respuestas se procesan en el navegador. Compartir un resultado requiere una acción expresa del usuario.
+No hay cuentas ni servicio de seguimiento. El progreso se guarda en el almacenamiento local del navegador utilizado. Puede perderse al borrar sus datos, usar navegación privada o cambiar de dispositivo. Utiliza la exportación para conservarlo. El historial del simulacro y las respuestas se procesan en el navegador. Compartir un resultado requiere una acción expresa del usuario.
+
+La aplicación lee los registros anteriores del primer examen en `redes-progress` y conserva sus IDs de preguntas. Las actividades nuevas de P1–P2 y el progreso de P3–P4 usan espacios separados dentro de `redes-study-v2`. La exportación JSON de versión 2 contiene ambos exámenes. Una importación de versión 1 restaura el progreso clásico del primer examen y mantiene los datos de estudio activos del segundo. La importación de versión 2 valida y restaura la copia combinada.
 
 Los PDF docentes, exámenes históricos, transcripciones, capturas reales con datos de personas y archivos privados de trabajo permanecen fuera del repositorio. No hay claves ni credenciales en la aplicación. El alojamiento de la página conserva las políticas y registros propios de su proveedor.
 
 ## Reglas y límites del entrenamiento
 
 - Los 45 minutos son un valor inicial configurable de entrenamiento: la evaluación aportada no fija esa duración para P1–P2 ni su reparto interno de puntos.
+- Los ajustes iniciales del segundo examen también son configurables y pertenecen al simulacro de entrenamiento. Los porcentajes de la evaluación del curso corresponden a la nota de laboratorio.
 - Las capturas y escenarios son didácticos y simulados; no capturan tráfico real ni envían paquetes de red.
 - El laboratorio reconoce un subconjunto explícito de filtros de visualización de Wireshark. Una expresión no implementada devuelve un error explicativo.
 - La fragmentación mantiene constante la longitud de cabecera escogida, sin interpretar opciones IPv4 ni refragmentar fragmentos previos.
@@ -117,4 +158,4 @@ Consulta [fuentes y decisiones de calidad](docs/quality.md) para conocer las cor
 
 ## Verificación de entrega
 
-31 pruebas automatizadas superadas, más comprobación de las 19 rutas y secciones, móvil de 390 px, modo claro/oscuro, guardado, corrección, filtros y cierre real del cronómetro. Véase [informe de validación](docs/validation.md). El historial mantiene 100 resúmenes y las últimas 20 revisiones completas.
+Ejecuta `npm test` y `npm run build` antes de publicar. Comprueba los enlaces antiguos, el selector, una copia de progreso de versión 1, una copia combinada y los flujos de corrección y temporización de ambos exámenes en escritorio y móvil. El [informe de validación original](docs/validation.md) corresponde a la primera entrega de P1–P2.

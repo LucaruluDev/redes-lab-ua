@@ -145,7 +145,7 @@ export function arpScenario(scenario, cache = false) {
   return result;
 }
 
-const fields = {
+const baseFields = {
   'eth.src': p => [p.ethSrc], 'eth.dst': p => [p.ethDst], 'eth.addr': p => [p.ethSrc, p.ethDst],
   'ip.src': p => [p.ipSrc], 'ip.dst': p => [p.ipDst], 'ip.addr': p => [p.ipSrc, p.ipDst],
   'ip.ttl': p => [p.ipSrc !== undefined ? p.ttl : undefined],
@@ -154,17 +154,15 @@ const fields = {
   'arp.opcode': p => [p.arp?.op],
   'icmp.type': p => [p.icmpType], 'icmp.code': p => [p.icmpCode]
 };
-const protocols = {
+const baseProtocols = {
   eth: p => p.ethSrc !== undefined && p.ethDst !== undefined,
   ip: p => p.ipSrc !== undefined && p.ipDst !== undefined,
   arp: p => Boolean(p.arp), icmp: p => p.icmpType !== undefined
 };
 
-function filterError(message) {
-  return new Error(`${message} Este laboratorio admite eth, arp, ip, icmp; eth.src/dst/addr, ip.src/dst/addr/ttl/proto, arp.src.proto_ipv4, arp.dst.proto_ipv4, arp.opcode, icmp.type/code; ==, !=, and (&&), or (||), not (!) y paréntesis. Es un subconjunto de filtros de visualización, no de captura.`);
-}
+const filterHelp = 'Este laboratorio admite eth, arp, ip, icmp; eth.src/dst/addr, ip.src/dst/addr/ttl/proto, arp.src.proto_ipv4, arp.dst.proto_ipv4, arp.opcode, icmp.type/code; ==, !=, and (&&), or (||), not (!) y paréntesis. Es un subconjunto de filtros de visualización, no de captura.';
 
-function tokenize(expression) {
+function tokenize(expression, filterError) {
   if (expression.length > 1200) throw filterError('Filtro demasiado largo.');
   const tokens = [];
   let remaining = expression.trim();
@@ -178,13 +176,13 @@ function tokenize(expression) {
   return tokens;
 }
 
-function compareField(field, operator, value) {
+function compareField(fields, numericMax, field, operator, value, filterError) {
   if (!Object.hasOwn(fields, field)) throw filterError(`Campo no admitido: ${field}.`);
   let expected;
   if (field.startsWith('eth.')) {
     if (!/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(value)) throw filterError('Dirección MAC inválida.');
     expected = value.toLowerCase();
-  } else if (field.startsWith('icmp.') || ['ip.ttl', 'ip.proto', 'arp.opcode'].includes(field)) expected = integer(value, `Valor de ${field}`, 0, field === 'arp.opcode' ? 65535 : 255);
+  } else if (Object.hasOwn(numericMax, field)) expected = integer(value, `Valor de ${field}`, 0, numericMax[field]);
   else expected = numberToIp(ipToNumber(value));
   return packet => {
     const present = fields[field](packet).filter(value => value !== undefined && value !== null).map(value => typeof value === 'string' ? value.toLowerCase() : value);
@@ -193,10 +191,16 @@ function compareField(field, operator, value) {
   };
 }
 
-export function filterPackets(packets, expression) {
+const baseNumericMax = {'icmp.type': 255, 'icmp.code': 255, 'ip.ttl': 255, 'ip.proto': 255, 'arp.opcode': 65535};
+
+export function filterPackets(packets, expression, additions = {}) {
+  const filterError = message => new Error(`${message} ${additions.help ?? filterHelp}`);
   if (!Array.isArray(packets) || typeof expression !== 'string') throw filterError('Entrada inválida.');
   if (!expression.trim()) return [...packets];
-  const tokens = tokenize(expression);
+  const fields = {...baseFields, ...additions.fields};
+  const protocols = {...baseProtocols, ...additions.protocols};
+  const numericMax = {...baseNumericMax, ...additions.numericMax};
+  const tokens = tokenize(expression, filterError);
   let cursor = 0;
   const take = () => tokens[cursor++];
   const peek = () => tokens[cursor];
@@ -213,7 +217,7 @@ export function filterPackets(packets, expression) {
       const operator = take();
       const value = take();
       if (!value || ['(', ')', 'and', 'or', 'not'].includes(value)) throw filterError('Falta el valor de comparación.');
-      return compareField(field, operator, value);
+      return compareField(fields, numericMax, field, operator, value, filterError);
     }
     if (Object.hasOwn(protocols, field)) return protocols[field];
     if (Object.hasOwn(fields, field)) return packet => fields[field](packet).some(v => v !== undefined && v !== null);

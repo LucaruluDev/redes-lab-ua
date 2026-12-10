@@ -1,0 +1,59 @@
+export const esc = value => String(value ?? '').replace(/[&<>"']/g, match => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[match]));
+export const paragraphs = value => esc(Array.isArray(value) ? value.join('\n') : value).replace(/\n/g, '<br>');
+export const path = (page = '', id = '') => `#examen2${page ? `/${page}` : ''}${id ? `/${id}` : ''}`;
+export const list = (items, format = paragraphs) => `<ul>${items.map(item => `<li>${format(item)}</li>`).join('')}</ul>`;
+
+export function title(label, heading, description, action = '') {
+  return `<div class="page-head"><div><div class="eyebrow">${esc(label)}</div><h1>${esc(heading)}</h1><p>${esc(description)}</p></div>${action}</div>`;
+}
+
+export function diagram(figure) {
+  if (!figure?.items?.length) return '';
+  const { items, title: name } = figure;
+  const height = items.length * 52 + 6;
+  const column = Math.max(175, ...items.map(item => String(item.label).length * 9 + 56));
+  const width = Math.max(640, ...items.map(item => String(item.detail).length * 7.5 + column + 32));
+  return `<figure class="e2-diagram"><figcaption>${esc(name)}</figcaption>
+    <div tabindex="0" class="diagram-wrap" role="region" aria-label="Diagrama desplazable">
+      <svg class="diagram" style="min-width:${width}px" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(items.map(item => `${item.label} ${item.detail}`).join('. '))}">
+        ${items.map(({ label, detail }, index) => {
+          const y = index * 52 + 7;
+          const connection = index < items.length - 1 && figure.type !== 'header'
+            ? `<path d="M37 ${y + 40}v12m-4-4 4 4 4-4" fill="none" stroke="currentColor"/>` : '';
+          return `<g>${connection}<rect x="18" y="${y}" width="${width - 36}" height="40" rx="8" class="e2-diagram-row"/>
+            <rect x="18" y="${y}" width="7" height="40" rx="3" class="e2-diagram-mark"/>
+            <text x="38" y="${y + 25}" class="e2-diagram-label">${esc(label)}</text>
+            <text x="${column}" y="${y + 25}" class="e2-diagram-detail">${esc(detail)}</text></g>`;
+        }).join('')}
+      </svg>
+    </div>
+  </figure>`;
+}
+
+export function scenario(exercise) {
+  const context = exercise.context;
+  const table = context?.headers?.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Datos del enunciado"><table>
+    <thead><tr>${context.headers.map(value => `<th scope="col">${esc(value)}</th>`).join('')}</tr></thead>
+    <tbody>${context.rows.map(row => `<tr>${row.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>` : '';
+  return `${table}${diagram(exercise.diagram)}`;
+}
+
+export function solution(exercise) {
+  return `<div class="e2-response"><h3>Solución y criterios</h3><p>${paragraphs(exercise.solution)}</p>
+    ${exercise.fields.length ? `<dl>${exercise.fields.map(field => `<dt>${esc(field.label)}</dt><dd><strong>${esc(field.answers[0])}</strong> · ${esc(field.feedback)}</dd>`).join('')}</dl>` : ''}
+    ${exercise.rubric?.length ? list(exercise.rubric) : ''}</div>`;
+}
+
+export function fieldsFor(item, group, answers = [], disabled = false) {
+  return `<div class="fields two">${item.fields.map((field, index) => `<div>
+    <label for="${group}-${index}">${esc(field.label)}</label>
+    <input id="${group}-${index}" name="${group}-${index}" data-field="${index}" value="${esc(answers?.[index])}" maxlength="500" autocomplete="off" ${disabled ? 'disabled' : ''}>
+  </div>`).join('')}</div>`;
+}
+
+export function correctQuestion(question, given, studyLink = true) {
+  return `<div class="e2-response"><h3>${given === question.answer ? 'Respuesta correcta' : 'Corrección'}</h3>
+    <p><strong>${esc(question.options[question.answer])}</strong></p><p>${paragraphs(question.explanation)}</p>
+    <p class="small muted">${esc(question.source)}</p>${studyLink ? `<a href="${path('temario', question.topic)}">Repasar este bloque →</a>` : ''}</div>`;
+}
