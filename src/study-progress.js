@@ -3,7 +3,8 @@ import { validateProgress } from './progress.js';
 export const legacyKey = 'redes-progress';
 export const studyKey = 'redes-study-v2';
 const questionId = /^E2-P[34]-\d{3}$/;
-const exerciseId = /^E2-X[34]-\d{3}$/;
+const answerKey = /^E2-P[34]-\d{3}(?:-v[2-9])?$/;
+const completedKey = /^E2-X[34]-\d{3}(?:-v[2-9])?$/;
 const itemId = /^E2-[PX][34]-\d{3}$/;
 const topicId = /^p[34]-\d+$/;
 const object = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -40,7 +41,9 @@ function cleanResult(result) {
       ? Array.isArray(given) && given.length === item.total && given.length <= 40 && given.every(value => typeof value === 'string' && value.length <= 500)
       : given === null || (count(given) && given < 4);
     if (!validGiven) invalid();
-    return { id: item.id, topic: item.topic, points: item.points, max: item.max, correct: item.correct, total: item.total, given };
+    if (item.revision !== undefined && (!Number.isInteger(item.revision) || item.revision < 1 || item.revision > 9)) invalid();
+    return { id: item.id, topic: item.topic, points: item.points, max: item.max, correct: item.correct, total: item.total, given,
+      ...(item.revision === undefined ? {} : { revision: item.revision }) };
   });
   return { date: result.date, score: result.score, items, expired: result.expired === true };
 }
@@ -51,7 +54,7 @@ export function validateStudy(value) {
   if (!object(second.answers) || !Array.isArray(second.exams) || second.exams.length > 100) invalid();
 
   const answers = Object.entries(second.answers).map(([id, answer]) => {
-    if (!questionId.test(id) || !object(answer) || !count(answer.correct) || !count(answer.wrong) || typeof answer.lastCorrect !== 'boolean') invalid();
+    if (!answerKey.test(id) || !object(answer) || !count(answer.correct) || !count(answer.wrong) || typeof answer.lastCorrect !== 'boolean') invalid();
     return [id, { correct: answer.correct, wrong: answer.wrong, lastCorrect: answer.lastCorrect }];
   });
 
@@ -66,7 +69,7 @@ export function validateStudy(value) {
       bookmarks: unique(second.bookmarks, questionId),
       studied: unique(second.studied, topicId),
       reviewed: unique(second.reviewed, /^E2-F[34]-\d{3}$/),
-      completed: unique(second.completed, exerciseId),
+      completed: unique(second.completed, completedKey),
       exams: second.exams.map(cleanResult),
     },
   };
