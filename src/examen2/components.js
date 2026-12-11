@@ -3,6 +3,13 @@ export const paragraphs = value => esc(Array.isArray(value) ? value.join('\n') :
 export const path = (page = '', id = '') => `#examen2${page ? `/${page}` : ''}${id ? `/${id}` : ''}`;
 export const list = (items, format = paragraphs) => `<ul>${items.map(item => `<li>${format(item)}</li>`).join('')}</ul>`;
 
+export const academicReference = source => `<details class="academic-reference"><summary>Consultar fuentes</summary><p>${paragraphs(source)}</p></details>`;
+
+export function answerComparison(question, given) {
+  return `<dl class="answer-comparison"><div class="${given === question.answer ? 'answer-right' : 'answer-given'}"><dt>Tu respuesta</dt><dd>${esc(question.options[given] ?? 'En blanco')}</dd></div>
+    <div class="answer-right"><dt>Respuesta correcta</dt><dd>${esc(question.options[question.answer])}</dd></div></dl>`;
+}
+
 export function title(label, heading, description, action = '') {
   return `<div class="page-head"><div><div class="eyebrow">${esc(label)}</div><h1>${esc(heading)}</h1><p>${esc(description)}</p></div>${action}</div>`;
 }
@@ -45,7 +52,7 @@ export function scenario(exercise) {
     <figcaption>${esc(capture.title)} <span class="pill">Captura didáctica simulada</span></figcaption>
     ${dataTable({ title: 'Lista de paquetes', headers: capture.columns, rows: capture.rows })}
     <div class="specific-layers">${capture.layers.map(layer => `<details open><summary>${esc(layer.title)}</summary>
-      <dl>${layer.fields.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>`).join('')}</div>
+      <dl>${layer.fields.map(([label, value]) => `<div ${/sequence|acknowledg|segment len|header length|total length|flags|client ip|your ip|message type|requested ip|server identifier/i.test(label) ? 'class="capture-key"' : ''}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>`).join('')}</div>
   </figure>` : ''}`;
 }
 
@@ -71,15 +78,15 @@ export function fieldsFor(item, group, answers = [], disabled = false, paper = f
 }
 
 export function correctQuestion(question, given, studyLink = true) {
-  return `<div class="e2-response"><h3>${given === question.answer ? 'Respuesta correcta' : 'Corrección'}</h3>
-    <p><strong>${esc(question.options[question.answer])}</strong></p><p>${paragraphs(question.explanation)}</p>
-    <p class="small muted">${esc(question.source)}</p>${studyLink ? `<a href="${path('temario', question.topic)}">Repasar este bloque →</a>` : ''}</div>`;
+  return `<div class="e2-response"><h3 tabindex="-1">${given === question.answer ? 'Respuesta correcta' : 'Corrección de tu respuesta'}</h3>
+    ${answerComparison(question, given)}<div class="reading-text"><h4>Explicación</h4><p>${paragraphs(question.explanation)}</p></div>
+    ${studyLink ? `<a href="${path('temario', question.topic)}">Repasar este bloque →</a>` : ''}${academicReference(question.source)}</div>`;
 }
 
 export function fieldFeedback(checks) {
   return `<div class="table-scroll specific-correction" tabindex="0" role="region" aria-label="Corrección por campos"><table>
     <caption>Corrección por campos</caption><thead><tr><th scope="col">Campo</th><th scope="col">Tu respuesta</th><th scope="col">Resultado</th><th scope="col">Valor esperado</th><th scope="col">Motivo</th></tr></thead>
-    <tbody>${checks.map(field => `<tr><th scope="row">${esc(field.label)}</th><td>${field.given.trim() ? paragraphs(field.given) : 'En blanco'}</td>
-      <td class="${field.correct ? 'specific-ok' : 'specific-error'}">${field.correct ? 'Correcto' : field.given.trim() ? 'Incorrecto' : 'Sin responder'}</td>
-      <td>${esc(field.expected)}</td><td>${paragraphs(field.feedback)}</td></tr>`).join('')}</tbody></table></div>`;
+    <tbody>${checks.map(field => `<tr><th scope="row">${esc(field.label)}</th><td data-label="Tu respuesta">${field.given.trim() ? paragraphs(field.given) : 'En blanco'}</td>
+      <td data-label="Resultado" class="${field.correct ? 'specific-ok' : 'specific-error'}">${field.correct ? 'Correcto' : field.given.trim() ? 'Incorrecto' : 'Sin responder'}</td>
+      <td data-label="Valor esperado">${esc(field.expected)}</td><td data-label="Motivo">${paragraphs(field.feedback)}</td></tr>`).join('')}</tbody></table></div>`;
 }

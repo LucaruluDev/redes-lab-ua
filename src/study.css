@@ -142,3 +142,87 @@
   .e2-filters { display: block; }
   .e2-filters > span { display: inline-block; margin-top: 7px; }
 }
+
+/* Reading and exercise layouts shared by both exams. */
+:root { font-size: 16px; }
+main { max-width: 1330px; }
+.page-head p, .reading-text, .lesson p, .lesson li, .question h2, .exam-item > p, .e2-work > p { max-inline-size: 70ch; }
+.reading-text, .lesson p, .lesson li, .question .option, .exam-item .option, .e2-work > p { line-height: 1.65; }
+.card p, .lesson p { font-size: .96rem; }
+.muted, .card p, label { overflow-wrap: anywhere; }
+.small, .metric p, .pill, .exam-top .small { font-size: .81rem; }
+label, .sidebar .nav a, .lesson-nav a, .lesson-nav button { font-size: .88rem; }
+.btn, .tab { font-size: .9rem; min-height: 44px; }
+.icon-btn { width: 44px; height: 44px; flex: none; }
+.exam-switch a { min-height: 38px; }
+.nav a, .option { min-width: 0; overflow-wrap: anywhere; }
+.nav svg { flex: 0 0 19px; }
+.option { min-height: 46px; font-size: .96rem; }
+.option:disabled { opacity: 1; }
+.question h2 { line-height: 1.4; }
+.e2-page .question { max-width: 54rem; }
+.e2-page .question-meta { margin-bottom: 12px; }
+.table-scroll, .diagram-wrap, .lab-diagram-scroll { max-width: 100%; min-width: 0; }
+td, th { font-size: .86rem; }
+.diagram-wrap:focus-visible, .table-scroll:focus-visible { outline-offset: 1px; }
+.diagram-wrap .diagram { margin-block: 0; }
+.e2-work { max-width: 64rem; }
+.e2-response h4, .explanation h4 { margin: 14px 0 8px; font-size: 1rem; }
+.e2-response p, .explanation p { color: var(--text); }
+.answer-comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 14px 0; }
+.answer-comparison > div { background: var(--bg); border-left: 3px solid var(--line); padding: 9px 13px; overflow-wrap: anywhere; }
+.answer-comparison .answer-given { border-color: var(--bad); }
+.answer-comparison .answer-right { border-color: var(--good); }
+.answer-comparison dt { color: var(--muted); font-size: .87rem; }
+.answer-comparison dd { margin: 2px 0 0; font-weight: 700; }
+.e2-response + .actions { margin-top: 16px; }
+.academic-reference { margin: 16px 0; color: var(--muted); font-size: .89rem; }
+.academic-reference summary, .study-disclosure summary { cursor: pointer; color: var(--cyan); font-weight: 700; }
+.academic-reference p { max-width: 70ch; margin: 8px 0 0; font-size: .89rem; }
+.study-disclosure { margin-bottom: 20px; }
+.study-disclosure[open] > summary { margin-bottom: 14px; }
+.coverage-sources { margin-top: 24px; }
+.coverage-sources h2 { margin-top: 20px; }
+.academic-index > div { margin-bottom: 12px; }
+.academic-index dt { font-weight: 700; }
+.academic-index dd { margin: 0; color: var(--muted); max-width: 75ch; }
+.topic-card-foot { display: flex; justify-content: space-between; gap: 8px 15px; flex-wrap: wrap; margin-top: 8px; font-size: .85rem; color: var(--muted); }
+.topic-card-foot strong { color: var(--cyan); }
+.e2-topic p.topic-counts, .specific-format p.topic-counts { margin-bottom: 9px; font-weight: 700; font-size: .87rem; }
+.guided-lesson { max-width: 60rem; }
+.guided-lesson > .card { box-shadow: none; }
+.guided-lesson .lesson-start, .guided-lesson .lesson-example { border-inline-start: 3px solid var(--cyan); }
+.guided-lesson .lesson-example { border-inline-start-color: var(--good); }
+.guided-lesson li, .cheat-grid li { margin-bottom: .45em; }
+.lesson-nav button { border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; background: var(--panel); color: var(--cyan); }
+.specific-layers dl > .capture-key { background: var(--panel2); padding-inline: 5px; }
+.specific-correction caption { line-height: 1.45; }
+:root[data-theme="light"] .pill.hard { color: #85430f; }
+
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); visibility: hidden; width: min(280px, 85vw); transition: transform .2s; box-shadow: 15px 0 60px #0005; }
+  .sidebar.open { transform: translateX(0); visibility: visible; }
+  .workspace { margin-left: 0; }
+  .mobile-menu { display: inline-block; }
+  .sidebar-close { display: block; position: absolute; right: 8px; top: 8px; }
+  .sidebar .brand { margin-right: 35px; }
+}
+@media (max-width: 600px) {
+  main { padding-inline: 16px; }
+  .card { padding: 16px; }
+  .exam-choice-lead .actions .btn { flex: 1 1 auto; }
+  .exam-choice-stats dt { font-size: .76rem; }
+  .answer-comparison { grid-template-columns: 1fr; }
+  .specific-correction table, .specific-correction tbody { display: block; }
+  .specific-correction caption { display: block; }
+  .specific-correction thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .specific-correction tr { display: block; }
+  .specific-correction tbody th, .specific-correction td { display: block; min-width: 0; border: 0; }
+  .specific-correction td { padding-block: 5px; }
+  .specific-correction td::before { content: attr(data-label); display: block; color: var(--muted); font-weight: 700; }
+  .specific-correction tr td:last-child { padding-bottom: 13px; }
+  .lesson-nav a, .lesson-nav button { min-height: 38px; display: inline-flex; align-items: center; }
+  .diagram-wrap > .diagram { min-width: 640px; }
+  .e2-diagram figcaption::after { content: ' · Desliza para ver el esquema completo'; font-weight: 400; }
+  .card-flash .front { font-size: 1.35rem; }
+}

@@ -1,4 +1,4 @@
-import { esc, fieldFeedback, fieldsFor, list, paragraphs, path, scenario, solution, title } from './components.js';
+import { academicReference, esc, fieldFeedback, fieldsFor, list, paragraphs, path, scenario, solution, title } from './components.js';
 import { specificDefaults } from './config.js';
 import { recordSpecific, specificCounts } from './specific-assessment.js';
 import { relatedQuestions, specificBlocks, specificByType, specificExercises } from './specific-data.js';
@@ -30,7 +30,8 @@ function showOverview(root, progress) {
     <div class="actions specific-toolbar"><a class="btn" href="${path('simulacro-especifico')}">Simulacro específico del examen</a><a class="btn secondary" href="${path('chuleta-especifica')}">Chuleta específica</a></div>
     <div class="grid two">${specificBlocks.map((block, index) => `<a class="card link specific-format" href="${preparationPath(block.id)}">
       <div class="card-top"><span class="eyebrow">Tipo ${index + 1}</span>${priorities.has(block.id) ? '<span class="pill">Refuerzo prioritario</span>' : ''}</div>
-      <h2>${esc(block.title)}</h2><p>${esc(block.description)}</p>${progressBar(block, progress)}<p class="small">${esc(progressText(block, progress))}</p></a>`).join('')}</div>`;
+      <h2>${esc(block.title)}</h2><p>${esc(block.description)}</p><p class="topic-counts">${block.exercises.length} ejercicios escritos</p>${progressBar(block, progress)}
+      <div class="topic-card-foot"><span>${esc(progressText(block, progress))}</span><strong>Ver teoría y práctica →</strong></div></a>`).join('')}</div>`;
 }
 
 function showBlock(root, block, progress) {
@@ -38,22 +39,23 @@ function showBlock(root, block, progress) {
   const selectedQuestions = relatedQuestions(block);
   const ordered = byLevel(block);
   root.innerHTML = title(`${preparation} · Tipo ${index}`, block.title, block.description,
-    `<a class="btn secondary" href="${preparationPath()}">Ver los formatos</a>`) + `
-    <article class="lesson">
-      <section class="card"><h2>Conceptos que necesitas</h2>${list(block.concepts)}</section>
+    `<div class="actions"><button class="btn" type="button" data-jump-exercises>Ir a los ${ordered.length} ejercicios</button><a class="btn secondary" href="${preparationPath()}">Ver los formatos</a></div>`) + `
+    <article class="lesson guided-lesson">
+      <section class="card lesson-start"><h2>Conceptos que necesitas</h2>${list(block.concepts)}</section>
       ${block.sections.map(section => `<section class="card"><h2>${esc(section.title)}</h2><p>${paragraphs(section.body)}</p></section>`).join('')}
       <section class="card"><h2>Cómo resolverlo</h2><ol>${block.procedure.map(step => `<li>${paragraphs(step)}</li>`).join('')}</ol></section>
-      <section class="card"><h2>Ejemplo resuelto</h2><p>${paragraphs(block.example.prompt)}</p>${scenario(block.example)}
+      <section class="card lesson-example"><h2>Ejemplo resuelto</h2><p>${paragraphs(block.example.prompt)}</p>${scenario(block.example)}
         <ol>${block.example.steps.map(step => `<li>${paragraphs(step)}</li>`).join('')}</ol><p class="callout good">${paragraphs(block.example.answer)}</p></section>
       <section class="card"><h2>Errores habituales</h2>${list(block.traps)}</section>
-      <section class="card" id="specific-exercises"><h2>Ejercicios escritos</h2><p>${esc(progressText(block, progress))}</p>${progressBar(block, progress)}
+      <section class="card" id="specific-exercises" tabindex="-1"><h2>Ejercicios escritos</h2><p>${esc(progressText(block, progress))}</p>${progressBar(block, progress)}
         <ul class="specific-exercise-list">${ordered.map(exercise => {
           const outcome = progress.attempts[exercise.id];
           return `<li><a href="${preparationPath(exercise.id)}">${esc(exercise.title)}</a><span class="pill">${esc(levels[exercise.difficulty])}</span>${outcome ? `<span class="small ${outcome.correct === outcome.total ? 'specific-ok' : 'specific-error'}">${outcome.correct}/${outcome.total} campos</span>` : ''}</li>`;
         }).join('')}</ul></section>
       ${selectedQuestions.length ? `<section class="card"><h2>Preguntas tipo test relacionadas</h2><p>${selectedQuestions.length} preguntas del banco P3–P4.</p>
         <a class="btn secondary" href="${path('entrenamiento', `formato-${block.id}`)}">Practicar estas preguntas</a></section>` : ''}
-      <p class="source">${esc(block.source)}</p></article>`;
+      ${academicReference(block.source)}</article>`;
+  root.querySelector('[data-jump-exercises]').addEventListener('click', () => root.querySelector('#specific-exercises').focus());
 }
 
 function exerciseView(root, exercise, progress, save) {
@@ -71,7 +73,7 @@ function exerciseView(root, exercise, progress, save) {
         ${paper ? fieldsFor(exercise, exercise.id, [], false, true) : `<form data-specific-practice>
           ${fieldsFor(exercise, exercise.id, draft)}${exercise.hint ? `<details><summary>Ver pista</summary><p>${paragraphs(exercise.hint)}</p></details>` : ''}
           <button type="submit" class="btn">Comprobar campos</button><div id="specific-practice-result" class="output"></div></form>`}
-        <details class="e2-solution"><summary>Consultar solución</summary>${solution(exercise)}</details><p class="small muted">${esc(exercise.source)}</p>
+        <details class="e2-solution"><summary>Consultar solución</summary>${solution(exercise)}</details>${academicReference(exercise.source)}
       </section>${next ? `<div class="actions specific-toolbar"><a class="btn secondary" href="${preparationPath(next.id)}">Siguiente ejercicio</a></div>` : ''}`;
   }
   show();

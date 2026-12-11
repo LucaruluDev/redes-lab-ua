@@ -2,7 +2,7 @@ import { recordAnswer, shuffle } from '../progress.js';
 import { assessmentKey } from '../revisions.js';
 import { cheatSections, courseSources, exercises, flashcards, glossary, questions, technicalSources, topicName, topics } from './data.js';
 import { checkFields } from './assessment.js';
-import { correctQuestion, diagram, esc, fieldsFor, list, paragraphs, path, scenario, solution, title } from './components.js';
+import { academicReference, correctQuestion, diagram, esc, fieldsFor, list, paragraphs, path, scenario, solution, title } from './components.js';
 import { mountMock } from './mock.js';
 import { labCount, mountLabs } from './labs.js';
 import { relatedQuestions, specificByType } from './specific-data.js';
@@ -72,12 +72,26 @@ function metrics(values) {
   return `<div class="metrics">${values.map(([value, name]) => `<div class="metric"><div><strong>${esc(value)}</strong><p>${esc(name)}</p></div></div>`).join('')}</div>`;
 }
 
+const learningGoals = {
+  'p3-1': 'Entiende cómo se comunican las aplicaciones y para qué sirven los puertos.',
+  'p3-2': 'Sigue una conversación TCP y calcula los campos SEQ y ACK.',
+  'p3-3': 'Calcula cuántos datos caben en un segmento según las cabeceras y el límite de la ruta.',
+  'p3-4': 'Lee las cabeceras UDP e IPv4 y calcula tamaños y fragmentos.',
+  'p3-5': 'Mide la velocidad de una transferencia e interpreta la pérdida y la variación del retardo.',
+  'p4-1': 'Sigue cómo cambian las direcciones y los puertos al salir de una red privada.',
+  'p4-2': 'Construye tablas de rutas y comprueba por dónde pasa un paquete.',
+  'p4-3': 'Identifica cómo recibe un equipo su dirección y otros datos de configuración.',
+};
+
 function topicCard(topic, progress) {
   const bank = questions.filter(question => question.topic === topic.id);
   const done = bank.filter(question => progress.answers[assessmentKey(question.id)]?.lastCorrect === true).length;
   const ratio = bank.length ? Math.round(done / bank.length * 100) : 0;
-  return `<a href="${path('temario', topic.id)}" class="card link e2-topic"><div class="card-top"><span class="eyebrow">Práctica ${topic.practice}</span><span class="pill">${bank.length} preguntas</span></div>
-    <h3>${esc(topic.title)}</h3><p>${esc(topic.description)}</p><div class="progress" role="meter" aria-label="Dominio del bloque" aria-valuenow="${ratio}" aria-valuemin="0" aria-valuemax="100"><i style="width:${ratio}%"></i></div></a>`;
+  const written = exercises.filter(item => item.topic === topic.id).length;
+  return `<a href="${path('temario', topic.id)}" class="card link e2-topic"><div class="eyebrow">Práctica ${topic.practice}</div>
+    <h3>${esc(topic.title)}</h3><p>${esc(learningGoals[topic.id] ?? topic.description)}</p><p class="topic-counts">${bank.length} preguntas · ${written} ejercicios escritos</p>
+    <div class="progress" role="meter" aria-label="Preguntas con última respuesta correcta" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${bank.length}"><i style="width:${ratio}%"></i></div>
+    <div class="topic-card-foot"><span>${done}/${bank.length} acertadas</span><strong>Abrir bloque →</strong></div></a>`;
 }
 
 function overview(page, progress) {
@@ -102,18 +116,18 @@ function lesson(page, topic, progress) {
   const practice = exercises.filter(exercise => exercise.topic === topic.id).slice(0, 3);
   const explain = text => annotated(text, topic.id);
   page.innerHTML = title(`Segundo examen · Práctica ${topic.practice}`, topic.title, topic.description, link('Entrenar este bloque', 'entrenamiento', topic.id)) + `
-    <div class="lesson-nav"><a href="${path('temario')}">← Temario completo</a><a href="${path('glosario')}">Glosario</a></div>
-    <article class="lesson">
+    <div class="lesson-nav"><a href="${path('temario')}">← Temario completo</a><a href="${path('glosario')}">Glosario</a><button type="button" data-e2="lesson-examples">Ir a ejemplos resueltos</button></div>
+    <article class="lesson guided-lesson">
       ${topic.prerequisites?.length ? `<section class="card"><h2>Qué conviene repasar primero</h2>${list(topic.prerequisites, explain)}</section>` : ''}
-      ${topic.sections.map((section, index) => `<section class="card"><h2>${esc(section.title)}</h2><p>${explain(section.body)}</p>${diagram(section.diagram ?? (index === 0 ? topic.diagram : null))}</section>`).join('')}
-      <div class="section-title"><h2>Ejemplos resueltos</h2></div>
-      ${topic.solved.map(example => `<section class="card"><h3>${explain(example.prompt)}</h3><ol>${example.steps.map(step => `<li>${explain(step)}</li>`).join('')}</ol><div class="callout good"><strong>${explain(example.answer)}</strong></div></section>`).join('')}
-      <section class="card"><h2>Comandos y filtros</h2>${list(topic.commands, explain)}</section>
+      ${topic.sections.map((section, index) => `<section class="card ${index === 0 ? 'lesson-start' : ''}"><h2>${esc(section.title)}</h2><div class="reading-text">${section.body.split(/\n+/u).filter(Boolean).map(line => `<p>${explain(line)}</p>`).join('')}</div>${diagram(section.diagram ?? (index === 0 ? topic.diagram : null))}</section>`).join('')}
+      <div class="section-title"><h2 id="lesson-examples" tabindex="-1">Ejemplos resueltos</h2></div>
+      ${topic.solved.map(example => `<section class="card lesson-example"><h3>${explain(example.prompt)}</h3><ol>${example.steps.map(step => `<li>${explain(step)}</li>`).join('')}</ol><div class="callout good"><strong>${explain(example.answer)}</strong></div></section>`).join('')}
+      <details class="card study-disclosure"><summary>Comandos y filtros</summary>${list(topic.commands, explain)}</details>
       <section class="card"><h2>Errores habituales</h2>${list(topic.traps, explain)}</section>
-      ${topic.complement?.length ? `<section class="card"><h2>Explicaciones complementarias y detalle técnico</h2>${list(topic.complement, explain)}</section>` : ''}
+      ${topic.complement?.length ? `<details class="card study-disclosure"><summary>Explicaciones complementarias y detalle técnico</summary>${list(topic.complement, explain)}</details>` : ''}
       <section class="card"><h2>Practica por escrito</h2><div class="rounded-list">${practice.map(item => `<a href="${path('practicos', item.id)}">${esc(item.type)} · ${esc(item.prompt.length > 105 ? `${item.prompt.slice(0, 104)}…` : item.prompt)}</a>`).join('')}</div></section>
       <section class="card"><h2>Resumen</h2><p>${explain(topic.summary)}</p></section>
-      <p class="source">${esc(topic.source)}</p>
+      ${academicReference(topic.source)}
       <div class="actions">${button(progress.studied.includes(topic.id) ? '✓ Bloque leído' : 'Marcar como leído', 'studied', `data-id="${topic.id}" aria-pressed="${progress.studied.includes(topic.id)}"`)}
       ${next ? link('Siguiente bloque →', 'temario', next.id, 'ghost') : link('Repasar la chuleta', 'chuleta', '', 'ghost')}</div>
     </article>${dialog}`;
@@ -146,9 +160,9 @@ function quizView(page, progress) {
     <div class="options" role="group" aria-label="Opciones">${q.options.map((option, index) => `<label class="option ${quiz.checked && index === q.answer ? 'correct' : ''} ${quiz.checked && index === quiz.selected && index !== q.answer ? 'wrong' : ''}">
       <input type="radio" name="option" value="${index}" ${quiz.selected === index ? 'checked' : ''} ${quiz.checked ? 'disabled' : ''} required>${esc(option)}
     </label>`).join('')}</div>
-    <div class="actions">${quiz.checked ? button('Siguiente pregunta →', 'quiz-next', '', '') : '<button type="submit" class="btn">Corregir</button>'}
+    ${quiz.checked ? correctQuestion(q, quiz.selected) : ''}<div class="actions">${quiz.checked ? button('Siguiente pregunta →', 'quiz-next', '', '') : '<button type="submit" class="btn">Corregir</button>'}
       ${button(marked ? 'Quitar marcador' : 'Marcar pregunta', 'bookmark', `aria-pressed="${marked}"`)}</div>
-    ${quiz.checked ? correctQuestion(q, quiz.selected) : ''}</form>${dialog}`;
+    </form>${dialog}`;
 }
 
 function practical(page, progress) {
@@ -220,14 +234,16 @@ function glossaryView(page) {
     <dl class="grid two e2-glossary">${[...glossary].sort((a, b) => a.term.localeCompare(b.term, 'es')).map(({ term, definition }) => `<div class="card" data-definition><dt>${esc(term)}</dt><dd>${esc(definition)}</dd></div>`).join('')}</dl><p hidden id="e2-no-terms">No hay términos que coincidan.</p>`;
 }
 
-function sources(page) {
-  page.innerHTML = title(label, 'Fuentes y cobertura', 'La tabla localiza los bloques en los enunciados, las sesiones y sus ejercicios.') + `
-    <section class="card"><h2>Materiales analizados</h2>${list(courseSources.map(([name, value]) => `${name} · ${value}`))}
-      <p>Los ejemplos, diagramas, enunciados y capturas didácticas de la web son originales. Los PDF y presentaciones docentes permanecen privados.</p></section>
-    <div class="section-title"><h2>Cobertura del temario</h2></div><div class="table-scroll e2-coverage" tabindex="0" role="region" aria-label="Tabla de cobertura">
-      <table><thead><tr><th>Bloque</th><th>Actividad o sección de la práctica</th><th>Preguntas</th><th>Ejercicios</th></tr></thead><tbody>${topics.map(topic => `<tr><th scope="row"><a href="${path('temario', topic.id)}">${esc(topic.title)}</a></th><td>${esc(topic.source)}</td><td>${questions.filter(item => item.topic === topic.id).length}</td><td>${exercises.filter(item => item.topic === topic.id).length}</td></tr>`).join('')}</tbody></table>
-    </div><div class="grid two"><section class="card"><h2>Cómo leer el temario</h2><p>Cada bloque indica las fuentes de sus contenidos explícitos y señala por separado los conocimientos previos y las explicaciones complementarias.</p><p>El alcance exacto y los contenidos prioritarios del examen están pendientes de las indicaciones del profesor.</p></section>
-    <section class="card"><h2>Referencias técnicas</h2><div class="rounded-list">${technicalSources.map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(name)} ↗</a>`).join('')}</div></section></div>`;
+function sources(page, progress) {
+  page.innerHTML = title(label, 'Cobertura del temario', 'Qué aprenderás en cada bloque, qué puedes practicar y cuántas preguntas tienes acertadas.', button('Consultar fuentes', 'show-sources')) + `
+    <div class="grid two">${topics.map(topic => topicCard(topic, progress)).join('')}</div>
+    <details class="card study-disclosure coverage-sources" data-academic-sources><summary>Consultar fuentes académicas</summary>
+      <h2>Materiales analizados</h2>${list(courseSources.map(([name, value]) => `${name} · ${value}`))}
+      <p>Los ejemplos, diagramas, enunciados y capturas didácticas son originales. Los PDF y presentaciones docentes permanecen privados.</p>
+      <h2>Referencias por bloque</h2><dl class="academic-index">${topics.map(topic => `<div><dt>${esc(topic.title)}</dt><dd>${esc(topic.source)}</dd></div>`).join('')}</dl>
+      <h2>Referencias técnicas</h2><div class="rounded-list">${technicalSources.map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(name)} ↗</a>`).join('')}</div>
+      <p>Consulta los conocimientos previos y las explicaciones complementarias de cada bloque. Las prioridades definitivas están pendientes de confirmación por el profesor.</p>
+    </details>`;
 }
 
 function startQuiz(page, form, progress) {
@@ -286,7 +302,7 @@ export function mountSecond(element, route, id, progress, save, manageData) {
       case 'estadisticas': return statistics(page, progress, manageData);
       case 'falladas': return failed(page, progress);
       case 'glosario': return glossaryView(page);
-      case 'fuentes': return sources(page);
+      case 'fuentes': return sources(page, progress);
       default: return overview(page, progress);
     }
   }
@@ -297,6 +313,12 @@ export function mountSecond(element, route, id, progress, save, manageData) {
     if (!control) return;
     const action = control.dataset.e2;
     if (action === 'term') return openTerm(control, page);
+    if (action === 'lesson-examples') return page.querySelector('#lesson-examples').focus();
+    if (action === 'show-sources') {
+      const details = page.querySelector('[data-academic-sources]');
+      details.open = true;
+      return details.querySelector('summary').focus();
+    }
     if (action === 'close-term') return page.querySelector('dialog').close();
     if (action === 'studied' || action === 'completed') {
       const id = action === 'studied' ? topic.id : assessmentKey(exercise.id);
@@ -370,7 +392,7 @@ export function mountSecond(element, route, id, progress, save, manageData) {
       quiz.checked = true;
       save();
       show();
-      page.querySelector('.question h2').focus();
+      page.querySelector('.e2-response h3').focus();
     }
     if (form.dataset.e2Form === 'exercise') {
       const values = [...form.querySelectorAll('[data-field]')].map(field => field.value);
