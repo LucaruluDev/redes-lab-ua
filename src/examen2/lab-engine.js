@@ -146,27 +146,31 @@ function udpCapture() {
 const DHCP_BROADCAST = '255.255.255.255';
 const DHCP_CLIENT_IP = '192.168.33.100';
 const DHCP_RELAY = '192.168.33.1';
+const DHCP_CLIENT_MAC = '02:00:00:00:33:64';
 const DHCP_TYPES = {Discover: 1, Offer: 2, Request: 3, ACK: 5, Release: 7};
 
 function dhcpPacket(type, opts, transport, note) {
-  const {ipSrc, src, ipDst, dst} = transport;
+  const {ipSrc, src, ipDst, dst, ethSrc, ethDst} = transport;
   // Synthetic options occupy the shown DHCP message with padding to 300 bytes.
   const packet = udpPacket(`DHCP ${type}`, ipSrc, src, ipDst, dst, 300);
-  return {...packet, protocol: 'DHCP', note,
-    ...(ipDst === DHCP_BROADCAST ? {ethDst: 'ff:ff:ff:ff:ff:ff'} : {}),
-    dhcp: {type: DHCP_TYPES[type], xid: type === 'Release' ? '0x4ab12009' : '0x4ab1200a', giaddr: '0.0.0.0', ...opts}};
+  const release = type === 'Release';
+  return {...packet, protocol: 'DHCP', note, ethSrc,
+    ethDst: ipDst === DHCP_BROADCAST ? 'ff:ff:ff:ff:ff:ff' : ethDst,
+    dhcp: {type: DHCP_TYPES[type], xid: release ? '0x4ab12009' : '0x4ab1200a',
+      broadcast: Number(!release), chaddr: DHCP_CLIENT_MAC, ciaddr: '0.0.0.0', yiaddr: '0.0.0.0', giaddr: '0.0.0.0', ...opts}};
 }
 
 function dhcpCapture(relaySide) {
   const primary = relaySide ? '192.168.40.10' : '192.168.33.10';
   const secondary = relaySide ? '192.168.40.11' : '192.168.33.11';
-  const clientTx = {ipSrc: '0.0.0.0', src: 68, ipDst: DHCP_BROADCAST, dst: 67};
-  const serverTx = server => ({ipSrc: server, src: 67, ipDst: DHCP_BROADCAST, dst: 68});
+  const serverMac = server => server === primary ? '02:00:00:00:33:0a' : '02:00:00:00:33:0b';
+  const clientTx = {ipSrc: '0.0.0.0', src: 68, ipDst: DHCP_BROADCAST, dst: 67, ethSrc: DHCP_CLIENT_MAC};
+  const serverTx = server => ({ipSrc: server, src: 67, ipDst: DHCP_BROADCAST, dst: 68, ethSrc: serverMac(server)});
   const reply = (server, address) => ({server, yiaddr: address, mask: '255.255.255.0', gateway: DHCP_RELAY, lease: 3600});
   const discover = {requested: DHCP_CLIENT_IP};
   const request = {server: primary, requested: DHCP_CLIENT_IP};
   if (!relaySide) return [
-    dhcpPacket('Release', {server: primary, ciaddr: DHCP_CLIENT_IP}, {ipSrc: DHCP_CLIENT_IP, src: 68, ipDst: primary, dst: 67}, 'El cliente libera una concesión anterior mediante un mensaje unicast.'),
+    dhcpPacket('Release', {server: primary, ciaddr: DHCP_CLIENT_IP}, {ipSrc: DHCP_CLIENT_IP, src: 68, ipDst: primary, dst: 67, ethSrc: DHCP_CLIENT_MAC, ethDst: serverMac(primary)}, 'El cliente libera una concesión anterior mediante un mensaje unicast.'),
     dhcpPacket('Discover', discover, clientTx, 'La opción 50 sugiere la IP usada antes. El cliente aún no la ha configurado.'),
     dhcpPacket('Offer', reply(primary, DHCP_CLIENT_IP), serverTx(primary), 'Primera oferta. La dirección ofrecida figura en yiaddr.'),
     dhcpPacket('Offer', reply(secondary, '192.168.33.101'), serverTx(secondary), 'Segunda oferta para la misma transacción; en esta traza se elige la primera.'),

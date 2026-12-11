@@ -1,4 +1,5 @@
 import { recordAnswer, shuffle } from '../progress.js';
+import { assessmentKey } from '../revisions.js';
 import { cheatSections, courseSources, exercises, flashcards, glossary, questions, technicalSources, topicName, topics } from './data.js';
 import { checkFields } from './assessment.js';
 import { correctQuestion, diagram, esc, fieldsFor, list, paragraphs, path, scenario, solution, title } from './components.js';
@@ -55,13 +56,13 @@ const link = (label, page, id = '', kind = '') => `<a class="btn ${kind}" href="
 const topicOptions = selected => `<option value="">Todos los bloques</option>${topics.map(topic => `<option value="${topic.id}" ${topic.id === selected ? 'selected' : ''}>${esc(topic.title)}</option>`).join('')}`;
 
 function progressCounts(progress) {
-  const attempts = Object.values(progress.answers);
+  const attempts = questions.map(item => progress.answers[assessmentKey(item.id)]).filter(Boolean);
   const total = attempts.reduce((sum, item) => sum + item.correct + item.wrong, 0);
   const correct = attempts.reduce((sum, item) => sum + item.correct, 0);
   return {
-    answered: questions.filter(item => Object.hasOwn(progress.answers, item.id)).length,
+    answered: attempts.length,
     rate: total ? `${Math.round(100 * correct / total)}%` : '—',
-    failed: questions.filter(item => progress.answers[item.id]?.lastCorrect === false),
+    failed: questions.filter(item => progress.answers[assessmentKey(item.id)]?.lastCorrect === false),
   };
 }
 
@@ -71,7 +72,7 @@ function metrics(values) {
 
 function topicCard(topic, progress) {
   const bank = questions.filter(question => question.topic === topic.id);
-  const done = bank.filter(question => progress.answers[question.id]?.lastCorrect === true).length;
+  const done = bank.filter(question => progress.answers[assessmentKey(question.id)]?.lastCorrect === true).length;
   const ratio = bank.length ? Math.round(done / bank.length * 100) : 0;
   return `<a href="${path('temario', topic.id)}" class="card link e2-topic"><div class="card-top"><span class="eyebrow">Práctica ${topic.practice}</span><span class="pill">${bank.length} preguntas</span></div>
     <h3>${esc(topic.title)}</h3><p>${esc(topic.description)}</p><div class="progress" role="meter" aria-label="Dominio del bloque" aria-valuenow="${ratio}" aria-valuemin="0" aria-valuemax="100"><i style="width:${ratio}%"></i></div></a>`;
@@ -83,7 +84,7 @@ function overview(page, progress) {
     <section class="e2-study-banner"><div><h2>Empieza por un ejercicio escrito</h2><p>Reconstruye mensajes, interpreta trazas y calcula los campos antes de consultar la solución.</p>
     <div class="actions">${link('Ejercicios prácticos', 'practicos')}${link('Simulacro', 'simulacro', '', 'secondary')}</div></div>
     <span class="e2-format">${exam2Config.official.status === 'confirmed' ? 'Formato confirmado' : 'Formato oficial pendiente de confirmación'}</span></section>
-    ${metrics([[topics.length,'Bloques'],[questions.length,'Preguntas'],[exercises.length,'Ejercicios escritos'],[labCount,'Laboratorios'],[flashcards.length,'Flashcards'],[counts.answered,'Preguntas practicadas'],[progress.completed.length,'Ejercicios completados'],[counts.rate,'Acierto personal']])}
+    ${metrics([[topics.length,'Bloques'],[questions.length,'Preguntas'],[exercises.length,'Ejercicios escritos'],[labCount,'Laboratorios'],[flashcards.length,'Flashcards'],[counts.answered,'Preguntas practicadas'],[exercises.filter(exercise => progress.completed.includes(assessmentKey(exercise.id))).length,'Ejercicios completados'],[counts.rate,'Acierto personal']])}
     <div class="section-title"><h2>Temario del examen</h2><a href="${path('fuentes')}">Fuentes y cobertura →</a></div>
     <div class="grid two">${topics.map(topic => topicCard(topic, progress)).join('')}</div>`;
 }
@@ -154,12 +155,12 @@ function practical(page, progress) {
     <div class="actions e2-filters"><div><label for="e2-exercise-topic">Filtrar por bloque</label><select id="e2-exercise-topic" data-e2-change="exercise-topic">${topicOptions(exerciseTopic)}</select></div>
       <span class="small muted">${filtered.length} ejercicios disponibles</span></div>
     <div class="grid two">${filtered.map(exercise => `<a class="card link e2-exercise-card" href="${path('practicos', exercise.id)}">
-      <div class="card-top"><span class="eyebrow">Práctica ${exercise.practice}</span>${progress.completed.includes(exercise.id) ? '<span class="pill">✓ Completado</span>' : ''}</div>
+      <div class="card-top"><span class="eyebrow">Práctica ${exercise.practice}</span>${progress.completed.includes(assessmentKey(exercise.id)) ? '<span class="pill">✓ Completado</span>' : ''}</div>
       <h3>${esc(exercise.type)}</h3><p>${esc(exercise.prompt)}</p><span class="small muted">${esc(topicName(exercise.topic))}</span></a>`).join('')}</div>`;
 }
 
 function exerciseView(page, exercise, progress) {
-  const marked = progress.completed.includes(exercise.id);
+  const marked = progress.completed.includes(assessmentKey(exercise.id));
   const draft = exerciseDrafts.get(exercise.id);
   page.innerHTML = title(`Segundo examen · Práctica ${exercise.practice}`, exercise.type, topicName(exercise.topic), link('← Todos los ejercicios', 'practicos', '', 'secondary')) + `
     <div class="tabs" aria-label="Modo de resolución">${button('En el navegador', 'exercise-mode', `data-paper="no" aria-pressed="${!paper}"`, !paper ? '' : 'secondary')}
@@ -197,7 +198,7 @@ function cheat(page) {
 function statistics(page, progress, manageData) {
   const { answered, rate, failed } = progressCounts(progress);
   page.innerHTML = title(label, 'Estadísticas', 'Tu actividad de las prácticas 3 y 4 se guarda en este navegador.') + metrics([
-    [answered,'Preguntas realizadas'],[questions.length - answered,'Pendientes'],[rate,'Acierto por intento'],[failed.length,'Preguntas falladas'],[progress.reviewed.length,'Flashcards repasadas'],[progress.completed.length,'Ejercicios completados'],[progress.exams.length,'Simulacros en historial'],[progress.studied.length,'Bloques leídos'],
+    [answered,'Preguntas realizadas'],[questions.length - answered,'Pendientes'],[rate,'Acierto por intento'],[failed.length,'Preguntas falladas'],[progress.reviewed.length,'Flashcards repasadas'],[exercises.filter(exercise => progress.completed.includes(assessmentKey(exercise.id))).length,'Ejercicios completados'],[progress.exams.length,'Simulacros en historial'],[progress.studied.length,'Bloques leídos'],
   ]) + `<div class="grid two"><section class="card"><h2>Errores por bloque</h2><div class="rounded-list">${topics.map(topic => `<a href="${path('entrenamiento', topic.id)}">${esc(topic.title)} · ${failed.filter(question => question.topic === topic.id).length} pendientes de corregir</a>`).join('')}</div></section>
     <section class="card"><h2>Historial de simulacros</h2>${progress.exams.length ? `<div class="rounded-list">${progress.exams.map((result, index) => `<a href="${path('simulacro', String(index + 1))}">${esc(new Date(result.date).toLocaleString('es-ES'))} · ${result.score}% · ${result.items.length} actividades</a>`).join('')}</div>` : '<p>Todavía no has hecho ningún simulacro.</p>'}</section></div>
     <div class="section-title"><h2>Gestionar mis datos</h2></div>${manageData(2)}`;
@@ -230,7 +231,7 @@ function startQuiz(page, form, progress) {
   const topic = settings.get('topic');
   const mode = settings.get('mode');
   const level = settings.get('level');
-  const extras = { all: () => true, new: question => !progress.answers[question.id], wrong: question => progress.answers[question.id]?.lastCorrect === false, marked: question => progress.bookmarks.includes(question.id) };
+  const extras = { all: () => true, new: question => !progress.answers[assessmentKey(question.id)], wrong: question => progress.answers[assessmentKey(question.id)]?.lastCorrect === false, marked: question => progress.bookmarks.includes(question.id) };
   const filtered = questions.filter(question => (!topic || topic === question.topic) && (!level || level === question.difficulty) && extras[mode](question));
   if (!filtered.length) {
     page.querySelector('#e2-quiz-error').textContent = 'No hay preguntas para esta combinación. Cambia los filtros.';
@@ -286,7 +287,7 @@ export function mountSecond(element, route, id, progress, save, manageData) {
     if (action === 'term') return openTerm(control, page);
     if (action === 'close-term') return page.querySelector('dialog').close();
     if (action === 'studied' || action === 'completed') {
-      const id = action === 'studied' ? topic.id : exercise.id;
+      const id = action === 'studied' ? topic.id : assessmentKey(exercise.id);
       const ids = action === 'studied' ? progress.studied : progress.completed;
       if (!ids.includes(id)) ids.push(id);
       control.setAttribute('aria-pressed', 'true');
@@ -351,7 +352,7 @@ export function mountSecond(element, route, id, progress, save, manageData) {
       quiz.selected = +selected;
       const q = quiz.items[quiz.index];
       const correct = q.answer === quiz.selected;
-      recordAnswer(progress, q.id, correct);
+      recordAnswer(progress, assessmentKey(q.id), correct);
       quiz.correct += Number(correct);
       quiz.checked = true;
       save();

@@ -1,6 +1,52 @@
 import { shuffle } from '../progress.js';
+import { assessmentRevision } from '../revisions.js';
 
 export const writtenDifficulty = exercise => exercise.difficulty ?? (exercise.fields.length > 3 ? 'dificil' : exercise.fields.length > 1 ? 'media' : 'facil');
+
+// Exercises marked with this format ask for simple comparisons joined by AND.
+function filterConjunction(value) {
+  const tokens = value.match(/[a-zA-Z0-9_.]+|==|!=|&&|[^\s]/gu) ?? [];
+  const comparisons = new Set();
+  let cursor = 0;
+
+  function term() {
+    if (tokens[cursor] === '(') {
+      cursor++;
+      return conjunction() && tokens[cursor++] === ')';
+    }
+    let [field, comparator, operand] = tokens.slice(cursor, cursor + 3);
+    cursor += 3;
+    const knownField = /^(?:tcp\.flags\.(?:syn|ack)|udp\.(?:port|dstport)|ip\.dst)$/;
+    if (!knownField.test(field)) [field, operand] = [operand, field];
+    if (!knownField.test(field) || !['==', 'eq'].includes(comparator)) return false;
+    if (field.startsWith('tcp.flags.')) {
+      const truth = { '0': 0, '1': 1, 'false': 0, 'true': 1 }[operand?.toLowerCase()];
+      if (truth !== 0 && truth !== 1) return false;
+      comparisons.add(`${field}=${truth}`);
+      return true;
+    }
+    if (field.startsWith('udp.')) {
+      if (!/^(?:0x[0-9a-f]+|0b[01]+|0[0-7]*|[1-9][0-9]*)$/i.test(operand)) return false;
+      const port = /^0[0-7]+$/.test(operand) ? Number(`0o${operand.slice(1)}`) : Number(operand);
+      comparisons.add(`${field}=${port}`);
+    } else {
+      if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(operand)) return false;
+      comparisons.add(`${field}=${operand}`);
+    }
+    return true;
+  }
+
+  function conjunction() {
+    if (!term()) return false;
+    while (tokens[cursor] === '&&' || tokens[cursor] === 'and') {
+      cursor++;
+      if (!term()) return false;
+    }
+    return true;
+  }
+
+  return conjunction() && cursor === tokens.length ? [...comparisons].sort().join('&&') : null;
+}
 
 export function checkFields(exercise, values) {
   return exercise.fields.map((field, index) => {
@@ -9,7 +55,9 @@ export function checkFields(exercise, values) {
       return field.caseSensitive ? clean : clean.toLocaleLowerCase('es');
     };
     const given = String(values[index] ?? '');
-    const correct = Boolean(normalize(given)) && field.answers.some(answer => normalize(answer) === normalize(given));
+    const canonical = field.match === 'wireshark-conjunction' ? filterConjunction : normalize;
+    const response = canonical(given);
+    const correct = Boolean(response) && field.answers.some(answer => canonical(answer) === response);
     return { label: field.label, given, correct, expected: field.answers[0], feedback: field.feedback };
   });
 }
@@ -27,7 +75,7 @@ function draw(pool, count, distribution, weights, randomize) {
   while (selected.length < count) {
     const available = [...groups.values()].filter(group => group.items.length);
     if (!available.length) break;
-    const next = available.reduce((a, b) => a.drawn / a.weight <= b.drawn / b.weight ? a : b);
+    const next = available.reduce((a, b) => (2 * a.drawn + 1) * b.weight <= (2 * b.drawn + 1) * a.weight ? a : b);
     selected.push(next.items.shift());
     next.drawn++;
   }
@@ -62,13 +110,14 @@ export function createExam(questions, exercises, settings, randomize = shuffle) 
 export function gradeItem(item, answer, settings) {
   const written = Boolean(item.fields);
   const max = written ? settings.writtenWeight : settings.testWeight;
-  const given = written ? item.fields.map((_, index) => String(answer?.[index] ?? '').trim().slice(0, 500)) : (Number.isInteger(answer) ? answer : null);
+  const validOption = Number.isInteger(answer) && answer >= 0 && answer < (item.options?.length ?? 0);
+  const given = written ? item.fields.map((_, index) => String(answer?.[index] ?? '').trim().slice(0, 500)) : (validOption ? answer : null);
   const checks = written ? checkFields(item, given) : [];
   const total = written ? checks.length : 1;
   const correct = written ? checks.filter(check => check.correct).length : Number(given === item.answer);
   const wrong = written ? checks.filter(check => !check.correct && check.given).length : Number(given !== null && !correct);
   const points = (correct * max - wrong * settings.wrongPenalty) / total;
-  return { id: item.id, topic: item.topic, given, correct, total, max, points };
+  return { id: item.id, topic: item.topic, given, correct, total, max, points, revision: item.revision ?? assessmentRevision(item.id) };
 }
 
 export function finishResult(items, answers, settings, expired = false) {

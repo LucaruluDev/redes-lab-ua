@@ -1,9 +1,9 @@
 const source = {
-  transport: 'Practica3.pdf, pp. 1–4, §2–2.1 y figuras 1–4; REDES2627-P3S1.pdf, diap. 2–3; REDES2627-P3S2.pdf, diap. 2–3.',
-  tcp: 'Practica3.pdf, pp. 4–5 y 6–8, §2.2, figuras 5–6; pp. 16–17, §5.1.1–2 y §5.1.4–5; REDES2627-P3S1.pdf, diap. 4–8 y 14.',
+  transport: 'Practica3.pdf, pp. 1–4, 13–14 y 17–18, §§2–2.1, 4 y 5.2.1, figuras 1–4; REDES2627-P3S1.pdf, diap. 2–3; REDES2627-P3S2.pdf, diap. 2–3 y 6; referencia de filtros TCP y UDP de Wireshark.',
+  tcp: 'Practica3.pdf, pp. 4–8, §2.2, figuras 5–6; pp. 16–17, §5.1.1–2 y §5.1.4–5; REDES2627-P3S1.pdf, diap. 4–8 y 14; RFC 9293 y referencia de filtros TCP de Wireshark.',
   pmtu: 'Practica3.pdf, pp. 5–6, §2.2 y figura 7; pp. 16–17, §5.1.2–3; REDES2627-P3S1.pdf, diap. 9–13; RFC 1191.',
-  udp: 'Practica3.pdf, p. 8, §2.3 y figura 8; pp. 13–14 y 17–18, §4 y §5.2.1–4; REDES2627-P3S2.pdf, diap. 4–6.',
-  iperf: 'Practica3.pdf, pp. 9–12 y 18–20, §3 y §5.3.1–2; REDES2627-P3S3.pdf, diap. 2–10; Topologia-L24.pdf, p. 1.',
+  udp: 'Practica3.pdf, p. 8, §2.3 y figura 8; pp. 13–14 y 17–18, §4 y §5.2.1–4; REDES2627-P3S2.pdf, diap. 4–6; RFC 768, RFC 791, RFC 792 y referencia de filtros IPv4 de Wireshark.',
+  iperf: 'Practica3.pdf, pp. 9–12 y 18–20, §3 y §5.3.1–2; REDES2627-P3S3.pdf, diap. 2–10; Topologia-L24.pdf, p. 1; manual de iPerf 2.',
 };
 
 export const topics = [
@@ -21,7 +21,7 @@ export const topics = [
     commands: ['Filtro de visualización tcp.port == 512 para ambos sentidos de una conversación Rexec.', 'Filtro udp.dstport == 7 para peticiones hacia el puerto de eco.', 'En la vista de campos, contrasta ip.src / ip.dst con tcp.srcport / tcp.dstport o sus equivalentes UDP.'],
     traps: ['El mismo número puede usarse en TCP y UDP para servicios distintos.', 'El puerto de destino de la petición pasa a ser puerto de origen en la respuesta.', 'Las IP y los puertos describen capas diferentes.'],
     prerequisites: ['Capas del modelo TCP/IP', 'Dirección IPv4, interfaz y trama Ethernet'],
-    complement: ['La guía usa «socket» para la pareja de extremos de un intercambio. En programación se usa también para el objeto local que representa un extremo.', 'La práctica cita un rango amplio para clientes. El rango efímero efectivo depende del sistema.'],
+    complement: ['Practica3.pdf, p. 3, usa «socket» para la pareja de extremos de un intercambio. RFC 9293 identifica un socket TCP por IP y puerto, y una conexión TCP por dos sockets. En programación, socket también designa el objeto que usa un proceso.', 'La práctica cita un rango amplio para clientes. El sistema decide su rango efímero y cómo elige un puerto dentro de él.', 'DNS también puede usar TCP 53. TFTP tiene sus propios mensajes de aplicación sobre UDP e inicia el intercambio en el puerto 69.'],
     summary: 'Identifica protocolo, IP y puerto en ambos extremos. Lee las direcciones en IPv4, los puertos en TCP o UDP y el siguiente protocolo en el campo Protocol.',
     diagram: { type: 'flow', title: 'De la aplicación al medio', items: [{ label: 'Aplicación', detail: 'Datos del proceso cliente' }, { label: 'Transporte', detail: 'Puertos de origen y destino, más los datos' }, { label: 'IPv4', detail: 'IP origen y destino, más el bloque de transporte' }, { label: 'Ethernet', detail: 'Una trama en el enlace local' }] },
   },
@@ -44,7 +44,7 @@ export const topics = [
         ] },
       },
       { title: 'Banderas y apertura', body: 'SYN sincroniza el número inicial. ACK habilita la interpretación del número de confirmación. Al abrir, el cliente envía SYN, el servidor responde SYN+ACK y el cliente confirma con ACK. Cada SYN ocupa una posición de secuencia. FIN cierra el envío en un sentido y también ocupa una posición. RST interrumpe o rechaza una conexión. PSH solicita entrega pronta de datos a la aplicación y URG indica que el puntero urgente es válido.' },
-      { title: 'Datos, ACK acumulativo y ventana', body: 'SEQ sitúa el primer byte del segmento. ACK indica el siguiente byte contiguo esperado del otro extremo. Un ACK puede confirmar varios segmentos. La ventana anunciada describe cuántos bytes está dispuesto a aceptar quien la anuncia a partir del ACK. El control de congestión también puede limitar cuánto envía TCP. Un segmento posterior a un hueco puede almacenarse sin adelantar el ACK acumulativo. Si faltan datos, TCP puede retransmitirlos.' },
+      { title: 'Datos, ACK acumulativo y ventana', body: 'En un segmento con datos y sin SYN, SEQ sitúa el primer byte de datos. Con SYN, SEQ indica la secuencia inicial y el primer byte de datos, si lo hay, ocupa la posición siguiente. ACK indica la siguiente posición contigua esperada del otro extremo. Una confirmación puede cubrir varios segmentos. La ventana anunciada describe cuántas posiciones está dispuesto a aceptar quien la anuncia a partir del ACK. La ventana de congestión también puede limitar cuánto envía TCP. Al recibir datos posteriores a un hueco, el receptor puede conservarlos y enviar de nuevo el mismo ACK acumulativo. TCP puede retransmitir los datos que faltan.' },
       { title: 'Cierre y fallos observables', body: 'Un FIN termina el envío de ese lado y puede quedar abierto el sentido contrario. El otro lado suele confirmar y luego enviar su propio FIN, que también se confirma. En un ejercicio con IPv4 unicast y un puerto TCP cerrado, un SYN que llega al destino normalmente recibe RST+ACK. Si falta toda respuesta, la captura por sí sola puede no determinar la causa. TCP requiere un interlocutor unicast y no establece conexiones a una dirección IPv4 de difusión.' },
       { title: 'Leer el intercambio didáctico de Rexec', body: 'La práctica utiliza Rexec como aplicación que genera una sesión TCP al puerto 512. Compara una salida corta, como la ruta que imprime pwd, con una salida larga, como el contenido de /etc/services. En la captura identifica ambos extremos y separa apertura, bytes de petición y respuesta, y cierre. Contrasta las ventanas anunciadas e inspecciona en qué segmento de la respuesta se activa PSH.' },
     ],
@@ -55,16 +55,16 @@ export const topics = [
     commands: ['La guía usa pwd y ls -a para salidas cortas y cat /etc/services para observar una respuesta repartida en varios segmentos.', 'tcp.port == 512 aísla los paquetes TCP de la aplicación observada.', 'tcp.flags.syn == 1 muestra SYN y SYN+ACK; añade tcp.flags.ack == 0 si buscas solo SYN sin ACK.', 'tcp.flags.reset == 1 muestra segmentos RST. tcp.flags.push == 1 señala PSH.', 'Fíjate en si Wireshark presenta SEQ/ACK relativos. En el árbol del protocolo compara datos TCP (tcp.len) con la longitud de cabecera (tcp.hdr_len).'],
     traps: ['Un ACK 521 confirma, de forma acumulativa, hasta el byte 520. No cuenta segmentos.', 'Un ACK sin datos y sin SYN/FIN no avanza el contador de quien lo envía.', 'PSH no demuestra por sí solo el final de una respuesta de aplicación.', 'Una ventana anunciada por A describe lo que A puede recibir de B.'],
     prerequisites: ['Datos y cabecera', 'UDP y TCP como protocolos de transporte, vistos en el bloque anterior'],
-    complement: ['RFC 9293 §3.4: SYN y FIN son los controles que ocupan espacio de secuencia. El texto de la guía incluye RST en una frase sobre ese cálculo, pero un RST sin datos no suma un byte.', 'Sin entrar en sus algoritmos, distingue el control de flujo del receptor del control de congestión del emisor. Ventana en el hilo y ventana efectiva pueden diferir cuando se negocia escalado.', 'SSH es el protocolo independiente usado por PuTTY para acceso seguro a los equipos del laboratorio. La descripción de Telnet/TLS de la guía es imprecisa.'],
+    complement: ['Practica3.pdf, p. 7, incluye RST entre los controles que ocupan espacio de secuencia. Según RFC 9293 §3.4, SYN y FIN ocupan una posición cada uno y un RST sin datos ocupa cero.', 'El control de flujo usa la ventana que anuncia el receptor y la ventana de congestión limita adicionalmente al emisor. El valor de ventana que aparece en la cabecera puede requerir escalado para obtener la ventana efectiva.', 'SSH es un protocolo propio usado por PuTTY para acceso seguro. Practica3.pdf, p. 14, lo describe por analogía con Telnet y TLS.'],
     summary: 'En cada sentido sigue SEQ, datos y el ACK del receptor. SYN y FIN suman uno. Una pausa, un reset y un cierre ordenado dejan huellas distintas en la captura.',
-    diagram: { type: 'sequence', title: 'Apertura, datos y cierre parcial', items: [{ label: 'A → B · SYN', detail: 'SEQ 200' }, { label: 'B → A · SYN + ACK', detail: 'SEQ 700 · ACK 201' }, { label: 'A → B · ACK', detail: 'SEQ 201 · ACK 701' }, { label: 'A → B · Datos', detail: 'SEQ 201 · 320 bytes' }, { label: 'B → A · ACK', detail: 'ACK 521' }, { label: 'A → B · FIN + ACK', detail: 'SEQ 521 · termina el envío de A' }, { label: 'B → A · ACK', detail: 'ACK 522 · B todavía puede enviar' }] },
+    diagram: { type: 'sequence', title: 'Apertura, datos y cierre parcial', items: [{ label: 'A → B · SYN', detail: 'SEQ 200' }, { label: 'B → A · SYN + ACK', detail: 'SEQ 700 · ACK 201' }, { label: 'A → B · ACK', detail: 'SEQ 201 · ACK 701' }, { label: 'A → B · Datos + ACK', detail: 'SEQ 201 · ACK 701 · 320 bytes' }, { label: 'B → A · ACK', detail: 'SEQ 701 · ACK 521' }, { label: 'A → B · FIN + ACK', detail: 'SEQ 521 · ACK 701' }, { label: 'B → A · ACK', detail: 'SEQ 701 · ACK 522 · B todavía puede enviar' }] },
   },
   {
     id: 'p3-3', practice: 3, title: 'MSS, MTU y descubrimiento de la MTU de ruta', source: source.pmtu,
     description: 'Calcula cuántos bytes TCP caben en un datagrama IPv4 y sigue un ajuste de tamaño cuando la ruta tiene un enlace más pequeño.',
     sections: [
       { title: 'Tres tamaños diferentes', body: 'La MTU de un enlace limita el tamaño del datagrama IPv4 que lo atraviesa sin fragmentarse. La MTU de la ruta o PMTU es el menor de esos límites en ese sentido. MSS indica un máximo de bytes de datos TCP, sin sumar las cabeceras. Por ejemplo, con MTU 1500 y cabeceras mínimas IPv4 y TCP de 20 bytes queda 1500 − 20 − 20 = 1460 de datos.' },
-      { title: 'Leer los SYN', body: 'La opción MSS se anuncia en segmentos con SYN. El valor informa al otro extremo de cuánto dato TCP está dispuesto a recibir por segmento. Para la estimación conservadora de los ejemplos de clase con cabeceras mínimas se puede tomar el menor MSS intercambiado. Para el límite de datos realmente enviado en un sentido importan el MSS recibido de su par y el espacio efectivo tras restar cabeceras en la ruta.' },
+      { title: 'Leer los SYN', body: 'La opción MSS se anuncia en segmentos con SYN. El valor informa al otro extremo de cuánto dato TCP admite el receptor con cabeceras mínimas. En los ejemplos de clase se toma el menor MSS intercambiado como valor común conservador. Para calcular la carga máxima de un sentido se toma el menor de dos límites: el MSS anunciado por el receptor menos los bytes de opciones y relleno IPv4 y TCP que se añaden al enviar, y la PMTU menos ambas cabeceras completas.' },
       { title: 'Descubrimiento clásico en IPv4', body: 'El emisor envía datagramas con DF (Don’t Fragment) activo. Cuando un router debería enviar uno demasiado grande al siguiente enlace, lo descarta y devuelve al origen ICMP Destination Unreachable, tipo 3 código 4. En Next-Hop MTU puede indicar el límite de ese enlace. El origen reduce su estimación y vuelve a transmitir los bytes TCP pendientes en segmentos adecuados.' },
       { title: 'Qué puede cambiar en una captura', body: 'El ajuste de la ruta modifica los tamaños de datos observados. No reescribe los SYN ya capturados. Una nueva conexión puede mostrar igual o distinto MSS según el sistema y la información de ruta disponible. Si los sentidos siguen rutas distintas, un límite o reenvío en uno de ellos no obliga al sentido contrario a usar el mismo tamaño.' },
     ],
@@ -72,7 +72,7 @@ export const topics = [
     commands: ['tcp.options.mss_val muestra la opción MSS cuando está presente.', 'icmp.type == 3 && icmp.code == 4 aísla los avisos de fragmentación necesaria; selecciona icmp.mtu en el árbol.', 'Compara ip.len, ip.flags.df, tcp.seq y tcp.len antes y después del aviso.'],
     traps: ['Usa longitud del datagrama IPv4 al comparar con la MTU del enlace, sin sumar la cabecera Ethernet.', 'MSS 1460 en un SYN no certifica que todo el camino admita datagramas de 1500 bytes.', 'Resta las cabeceras reales para calcular los datos que caben en un segmento. Una fórmula con 20 + 20 presupone cabeceras mínimas.'],
     prerequisites: ['Cabeceras IPv4/TCP y longitud IPv4', 'Fragmentación IPv4, DF e ICMP de la práctica 2'],
-    complement: ['La práctica titula parte del tema «fragmentación TCP». Una cosa es que TCP forme segmentos pequeños y otra que IPv4 fragmente un datagrama que ya contiene el segmento.', 'RFC 1191 describe el método clásico que estudia la práctica. Técnicas de descubrimiento distintas quedan fuera del enfoque de estos ejercicios.'],
+    complement: ['La práctica titula parte del tema «fragmentación TCP». TCP puede formar segmentos más pequeños y, en otra capa, IPv4 puede fragmentar un datagrama ya formado.', 'RFC 9293 §3.7.1 define el MSS de envío efectivo. Ejemplo: con MSS remoto 1000, PMTU 1500, IPv4 de 20 B y TCP de 32 B, caben 988 B de datos porque las opciones TCP ocupan 12 B.', 'RFC 1191 describe el descubrimiento clásico de la MTU de ruta que estudia la práctica.'],
     summary: 'Lee los MSS de los SYN, calcula datos con las cabeceras reales y busca ICMP 3/4 si un paquete con DF excede la MTU de salida.',
     diagram: { type: 'sequence', title: 'MTU que descubre el origen', items: [{ label: 'Origen → router', detail: 'IPv4 1500 bytes · DF=1' }, { label: 'Router → origen', detail: 'ICMP 3/4 · Next-Hop MTU 1240' }, { label: 'Origen → destino', detail: 'Primer reenvío: TCP 1200 bytes · IPv4 1240 bytes' }, { label: 'Origen → destino', detail: 'Segundo reenvío: TCP 260 bytes · IPv4 300 bytes' }] },
   },
@@ -92,7 +92,7 @@ export const topics = [
     prerequisites: ['Difusión IPv4', 'MTU, longitud total, MF, Identification y offset en IPv4'],
     complement: ['En la práctica se usa difusión local. Las diapositivas mencionan también multicast como posibilidad de UDP, sin pedir en §5.2 un experimento multicast.', 'En IPv4, una suma UDP transmitida como cero puede indicar que no se calculó; consulta RFC 768 para el significado exacto.'],
     summary: 'UDP aporta 8 bytes fijos. IPv4 fragmenta y reensambla cuando corresponde. Lee por separado el UDP original y la longitud de cada fragmento.',
-    diagram: { type: 'header', title: 'Cabecera UDP · 64 bits', items: [{ label: 'Puerto origen · 16 bits', detail: 'Identifica el extremo que envía' }, { label: 'Puerto destino · 16 bits', detail: 'Identifica el extremo receptor' }, { label: 'Longitud · 16 bits', detail: '8 bytes de cabecera + datos' }, { label: 'Suma de verificación · 16 bits', detail: 'Detección de errores de transmisión' }] },
+    diagram: { type: 'header', title: 'Cabecera UDP · 64 bits', items: [{ label: 'Puerto origen · 16 bits', detail: 'Puerto del extremo que envía' }, { label: 'Puerto destino · 16 bits', detail: 'Puerto del extremo receptor' }, { label: 'Longitud · 16 bits', detail: '8 bytes de cabecera + datos' }, { label: 'Suma de verificación · 16 bits', detail: 'Detección de errores de transmisión' }] },
   },
   {
     id: 'p3-5', practice: 3, title: 'Medida de caudal con Iperf', source: source.iperf,
@@ -105,10 +105,10 @@ export const topics = [
       { title: 'Velocidades del montaje de prácticas', body: 'El esquema L24 muestra saltos con capacidades diferentes. La práctica indica PCs conectados a 1 Gbps y routers a 100 Mbps en los conmutadores e identifica un enlace punto a punto de 10 Mbps en el esquema. Las mediciones concretas requieren conocer el recorrido y el estado de la red. Usa ambos resultados cuando compares cliente y servidor.' },
     ],
     solved: [{ prompt: 'Iperf TCP de referencia mide 24 Mbps. Calcula las tasas UDP del 75 % y 150 %. A la tasa alta llegan 4600 de 5000 datagramas. ¿Qué pérdida reporta el receptor?', steps: ['Tasa baja: 0,75 × 24 = 18 Mbps.', 'Tasa alta: 1,50 × 24 = 36 Mbps.', 'Faltan 5000 − 4600 = 400. La fracción perdida es 400 / 5000 = 0,08.'], answer: '18 y 36 Mbps de tasa ofrecida. Pérdida observada: 8 %.' }],
-    commands: ['Iperf 2 TCP de ejemplo local: servidor iperf -s -p 6108; cliente iperf -c 127.0.0.1 -p 6108 -t 5.', 'Iperf 2 UDP de ejemplo local: servidor iperf -u -s -p 8108; cliente iperf -u -c 127.0.0.1 -p 8108 -b 2M -t 5.', 'En la red de prácticas autorizada, traceroute -n muestra IP numéricas de saltos para contrastar la ruta.'],
+    commands: ['Iperf 2 TCP de ejemplo local: servidor iperf -s -p 6108; cliente iperf -c 127.0.0.1 -p 6108 -t 5.', 'Iperf 2 UDP de ejemplo local: servidor iperf -u -s -p 8108; cliente iperf -u -c 127.0.0.1 -p 8108 -b 2000000 -t 5.', 'En la red de prácticas autorizada, traceroute -n muestra IP numéricas de saltos para contrastar la ruta.'],
     traps: ['-b configura tasa ofrecida en los ensayos UDP. El receptor puede medir otra tasa.', 'Distingue milisegundos de jitter, bytes transferidos y bits por segundo.', 'No interpretes la referencia TCP como capacidad física exacta ni el 150 % como pérdida fija.', 'Los ejemplos siguen Iperf 2; no presupongas los mismos valores por defecto en Iperf 3.'],
     prerequisites: ['Bits y bytes', 'Rutas, conmutadores y routers', 'Diferencias básicas TCP/UDP'],
-    complement: ['La ventana anunciada regula cuánto puede recibir el otro extremo; el control de congestión TCP limita adicionalmente lo que se inyecta en la red.', 'La presentación menciona sesiones paralelas y estadísticas periódicas. Los ejercicios obligatorios de §5.3 se centran en caudal, ruta, pérdidas y comparación de tasas.', 'En salidas reales consulta las unidades de cada versión. Los ejercicios fijan MB decimales o dan el recuento en bytes para evitar ambigüedad.'],
+    complement: ['La ventana anunciada regula cuánto puede recibir el otro extremo. El control de congestión TCP limita adicionalmente lo que se inyecta en la red.', 'Practica3.pdf, pp. 9 y 20, usa mayúsculas para tasas decimales, como hacía iPerf 2.0.5 al interpretar -b. El manual actual de iPerf 2 distingue sufijos decimales k, m, g de binarios K, M, G. Los comandos de esta web expresan -b en bit/s sin sufijo.', 'Practica3.pdf, p. 12, llama desviación típica al jitter. El informe de iPerf 2 estima el jitter a partir de cambios sucesivos del retardo de tránsito. La desviación típica del retardo es una estadística distinta.', 'La presentación menciona sesiones paralelas y estadísticas periódicas. Los ejercicios de §5.3 se centran en caudal, ruta, pérdidas y comparación de tasas. En salidas reales comprueba las unidades de volumen y de caudal.'],
     summary: 'Arranca servidor y cliente con parámetros compatibles. Calcula tasa y pérdida por separado y contrasta cualquier hipótesis sobre la ruta con los saltos y sus capacidades.',
     diagram: { type: 'flow', title: 'Medir e interpretar un flujo UDP', items: [{ label: 'Medida TCP', detail: '24 Mbps de referencia' }, { label: 'Cliente UDP', detail: '18 Mbps y 36 Mbps en ensayos separados' }, { label: 'Ruta', detail: 'Enlaces y colas condicionan el caudal' }, { label: 'Servidor UDP', detail: 'Tasa recibida, jitter y perdidos/total' }] },
   },
@@ -126,7 +126,7 @@ function question(number, topic, difficulty, answer, prompt, correct, distractor
 }
 
 export const questions = [
-  question(1, 1, 'facil', 0, '¿Qué pareja de campos consulta el transporte para distinguir los extremos de una comunicación?',
+  question(1, 1, 'facil', 0, '¿Qué pareja de campos de la cabecera de transporte ayuda a distinguir los intercambios entre aplicaciones?',
     'Puerto origen y puerto destino', ['TTL y Protocol', 'MAC origen y MAC destino', 'Identification y Fragment Offset'],
     'Los puertos de la cabecera de transporte distinguen intercambios de aplicaciones. Las MAC pertenecen al enlace y TTL, Protocol, Identification y offset pertenecen a IPv4.', ['Puerto']),
   question(2, 1, 'facil', 1, 'El campo Protocol del datagrama IPv4 vale 17. ¿Cuál es la cabecera de transporte esperada al principio de la carga original?',
@@ -159,14 +159,14 @@ export const questions = [
   question(11, 1, 'facil', 0, 'En un intercambio TCP entre cliente y servidor, ¿qué quiere decir comunicación dúplex completa?',
     'Ambos extremos pueden enviar y recibir bytes independientemente', ['El servidor solo responde tras cerrar el cliente', 'Los dos extremos comparten un único número SEQ', 'Solo el cliente puede enviar datos de aplicación'],
     'Cada sentido de TCP mantiene su propio flujo y su secuencia. El cliente y el servidor pueden transmitir simultáneamente según los límites de la conexión.', ['TCP']),
-  question(12, 1, 'media', 2, 'Quieres ver todo el tráfico de ida y vuelta hacia un servicio TCP 512 sin usar direcciones. ¿Qué filtro de visualización cumple esa condición?',
+  question(12, 1, 'media', 2, '¿Qué filtro de visualización busca el puerto TCP 512 tanto en origen como en destino?',
     'tcp.port == 512', ['tcp.dstport == 512', 'tcp.srcport == 512', 'udp.port == 512'],
     'tcp.port evalúa ambos puertos de un segmento. dstport deja fuera las respuestas típicas, srcport deja fuera las peticiones típicas, y udp.port examina el otro transporte.', ['Puerto']),
 
   question(13, 2, 'facil', 2, '¿Cuál es el orden habitual del establecimiento TCP cuando un extremo inicia la sesión?',
     'SYN → SYN+ACK → ACK', ['SYN → FIN → ACK', 'ACK → SYN → FIN', 'SYN → RST+ACK → FIN'],
     'El cliente ofrece su secuencia inicial con SYN, el servidor confirma y anuncia la suya con SYN+ACK y el cliente la confirma. FIN cierra un sentido y RST rechaza o interrumpe.', ['SYN', 'ACK']),
-  question(14, 2, 'media', 3, 'El cliente envía SYN SEQ 480. ¿Qué número ACK aparece al confirmar ese SYN en condiciones normales?',
+  question(14, 2, 'media', 3, 'El cliente envía un SYN sin datos con SEQ 480. ¿Qué número ACK aparece al confirmarlo?',
     '481', ['480', '482', '0'],
     'El SYN ocupa una posición de secuencia. El ACK anuncia la posición siguiente: 480 + 1 = 481.', ['SYN', 'ACK', 'SEQ']),
   question(15, 2, 'media', 2, 'El servidor responde SYN+ACK con SEQ 800 y ACK 101. ¿Qué envío del cliente completa la apertura sin datos?',
@@ -236,7 +236,7 @@ export const questions = [
     'tcp.flags.syn == 1', ['tcp.flags.fin == 1', 'tcp.flags.syn == 1 && tcp.flags.ack == 0', 'tcp.flags.reset == 1'],
     'Ambos segmentos tienen SYN activo. Exigir ACK=0 excluye SYN+ACK y las otras condiciones seleccionan cierre o reset.', ['SYN', 'ACK']),
 
-  question(37, 3, 'facil', 3, '¿Qué está contando el valor MSS de un segmento anunciado durante la apertura?',
+  question(37, 3, 'facil', 3, '¿Qué unidad y parte del segmento mide el valor de la opción MSS que se anuncia durante la apertura TCP?',
     'Bytes de datos TCP, excluidas las cabeceras', ['Bytes del datagrama IP completo', 'Bytes de toda la trama Ethernet', 'Palabras de cuatro bytes de la cabecera TCP'],
     'MSS expresa cantidad de datos transportados en el segmento. MTU limita el datagrama en un enlace y Data Offset cuenta palabras de la cabecera TCP.', ['MSS', 'MTU']),
   question(38, 3, 'facil', 2, 'Para IPv4 y TCP sin opciones, ¿qué MSS local corresponde a una MTU de 1420 bytes?',
@@ -247,7 +247,7 @@ export const questions = [
     'Cada enlace debe admitir el datagrama completo. El menor límite es 1300. En esa cifra ya se incluye la cabecera IPv4.', ['PMTU']),
   question(40, 3, 'dificil', 1, 'El par anuncia MSS 1360. La PMTU del sentido de envío es 1320, la cabecera IPv4 mide 20 y la TCP mide 32. ¿Qué máximo de datos cabe con esas cabeceras?',
     '1268 bytes', ['1280 bytes', '1300 bytes', '1360 bytes'],
-    'La ruta deja 1320 − 20 − 32 = 1268 bytes para datos. En este sentido también se respeta el MSS 1360 anunciado por el par; prevalece el límite de 1268.', ['MSS', 'PMTU', 'Data Offset']),
+    'La ruta deja 1320 − 20 − 32 = 1268 bytes. El límite derivado del MSS del par es 1360 − 12 = 1348 bytes después de descontar opciones y relleno TCP. Prevalecen los 1268 bytes que permite la ruta.', ['MSS', 'PMTU', 'Data Offset']),
   question(41, 3, 'facil', 1, '¿Dónde se localiza el MSS anunciado por un extremo en la apertura TCP?',
     'En una opción de la cabecera TCP del segmento con SYN', ['En Total Length de IPv4', 'En el campo ventana de cada ACK', 'En la suma de verificación UDP'],
     'MSS es una opción de TCP y se anuncia en segmentos con SYN. Total Length mide el datagrama observado, y ventana describe recepción.', ['MSS', 'SYN']),
@@ -257,7 +257,7 @@ export const questions = [
   question(43, 3, 'media', 2, '¿Qué campo del aviso ICMP 3/4 puede anunciar el tamaño límite del siguiente enlace?',
     'Next-Hop MTU', ['TCP Window', 'IPv4 Identification', 'IP Fragment Offset'],
     'Next-Hop MTU aparece en la variante usada por RFC 1191. La ventana es de TCP; Identification y Offset describen datagramas y fragmentos IPv4.', ['Next-Hop MTU', 'PMTUD']),
-  question(44, 3, 'dificil', 3, 'Se descartan 1380 bytes TCP por un enlace de PMTU 1236, con cabeceras IPv4 y TCP de 20 bytes cada una. Si se reenvía llenando el primer segmento al máximo, ¿cuántos datos llevan los dos segmentos?',
+  question(44, 3, 'dificil', 3, 'Un datagrama con 1380 bytes de datos TCP y DF=1 se descarta al llegar a un enlace cuya MTU es de 1236 bytes. Con cabeceras IPv4 y TCP de 20 bytes cada una y sin otro límite más restrictivo, ¿cuántos datos llevan los dos segmentos de retransmisión si el primero se llena al máximo?',
     '1196 y 184 bytes', ['1216 y 164 bytes', '1236 y 144 bytes', '1196 y 224 bytes'],
     'El primer segmento puede llevar 1236 − 20 − 20 = 1196 bytes. Quedan 1380 − 1196 = 184. El múltiplo de ocho es una regla de fragmentos IP, no de segmentación TCP.', ['PMTU', 'Retransmisión']),
   question(45, 3, 'media', 2, '¿Puede A enviar a B segmentos de menor carga que B a A aunque sus SYN hayan anunciado el mismo MSS?',
@@ -288,16 +288,16 @@ export const questions = [
   question(53, 4, 'media', 3, 'Una aplicación envía un mensaje de 96 bytes mediante UDP e IPv4 sin opciones ni fragmentación. ¿Qué par de longitudes corresponde a UDP e IPv4?',
     '104 y 124 bytes, respectivamente', ['96 y 104 bytes, respectivamente', '96 y 116 bytes, respectivamente', '104 y 104 bytes, respectivamente'],
     'UDP Length suma 8 + 96 = 104. IPv4 Total Length añade 20 bytes: 104 + 20 = 124.', ['Longitud UDP', 'Longitud total IPv4']),
-  question(54, 4, 'media', 2, 'En un datagrama IPv4 sin opciones y sin fragmentación, Total Length es 184. Protocol vale 17. ¿Cuántos bytes de aplicación hay?',
+  question(54, 4, 'media', 2, 'Un datagrama IPv4 sin opciones ni fragmentación tiene Total Length 184 y Protocol 17. Si su carga es un datagrama UDP válido sin bytes sobrantes, ¿cuántos bytes de datos de aplicación contiene?',
     '156 bytes', ['164 bytes', '176 bytes', '184 bytes'],
     'Protocol 17 indica UDP. Se descartan 20 bytes de cabecera IPv4 y 8 de UDP: 184 − 28 = 156.', ['UDP', 'Longitud total IPv4']),
-  question(55, 4, 'facil', 1, 'Un mensaje UDP se reparte en varios fragmentos IPv4. ¿En qué fragmento comienza la cabecera UDP en el hilo?',
+  question(55, 4, 'facil', 1, 'Un mensaje UDP se reparte en varios fragmentos IPv4. ¿En qué fragmento empieza la cabecera UDP?',
     'En el que tiene desplazamiento cero', ['En todos', 'En el que tiene MF=0', 'En el primero que llega al receptor'],
     'El desplazamiento cero señala el inicio de la carga IPv4 original. La llegada puede estar desordenada y solo los primeros bytes contienen la cabecera UDP.', ['Fragmentación IPv4', 'Fragment Offset']),
   question(56, 4, 'dificil', 1, 'MTU 1000, IPv4 de 20 bytes, DF=0 y suficiente carga UDP. ¿Cuánta carga IPv4 puede llevar el primer fragmento no final si se maximiza?',
     '976 bytes', ['980 bytes', '972 bytes', '1000 bytes'],
     'Hay hasta 1000 − 20 = 980 bytes de carga, pero en un fragmento no final debe ser múltiplo de 8. El máximo es 122 × 8 = 976.', ['MTU', 'Fragmentación IPv4']),
-  question(57, 4, 'dificil', 3, 'Un envío UDP de aplicación de 1700 bytes se fragmenta con IPv4 de 20 bytes, DF=0 y MTU 1000. El primero lleva 976 bytes de carga IPv4. ¿Cuánto vale Total Length del segundo?',
+  question(57, 4, 'dificil', 3, 'Un envío UDP de 1700 bytes de aplicación se divide en exactamente dos fragmentos IPv4 con cabeceras de 20 bytes, DF=0 y MTU 1000. El primero lleva 976 bytes de carga IPv4. ¿Cuántos bytes indica Total Length del segundo?',
     '752', ['732', '728', '740'],
     'UDP Length = 1700 + 8 = 1708. Quedan 1708 − 976 = 732 bytes de carga y el segundo fragmento añade su cabecera IPv4: 732 + 20 = 752.', ['Longitud UDP', 'Fragmentación IPv4']),
   question(58, 4, 'media', 2, 'Si un fragmento empieza 960 bytes después del principio de la carga IPv4 original, ¿qué valor se codifica en su campo Fragment Offset?',
@@ -352,11 +352,11 @@ export const questions = [
   question(74, 5, 'dificil', 2, 'Dos rutas didácticas son posibles. R1 incluye un enlace de 10 Mbps. El más lento de R2 es de 100 Mbps. Una medición sostenida en el modelo arroja 24 Mbps entre extremos. ¿Qué ruta es compatible?',
     'R2; el resultado excede la capacidad del enlace de R1', ['R1; 24 es más próximo a 10 que a 100', 'Ambas; la capacidad física de un enlace no afecta al caudal sostenido', 'Ninguna; para R2 habría que medir exactamente 100 Mbps'],
     'El caudal sostenido no puede superar el menor límite físico de la ruta en el modelo. Una ruta de 100 Mbps sí puede rendir 24 Mbps por otras limitaciones.', ['Cuello de botella', 'Caudal']),
-  question(75, 5, 'dificil', 0, 'En el caso anterior se mide 8 Mbps, por debajo tanto de 10 como de 100 Mbps. ¿Qué evidencia puede ayudar a escoger entre rutas?',
+  question(75, 5, 'dificil', 0, 'Hay dos rutas posibles, con enlaces limitantes de 10 y 100 Mbps. Iperf mide un caudal sostenido de 8 Mbps. ¿Qué evidencia adicional puede ayudar a identificar la ruta seguida?',
     'Consultar los saltos con traceroute y contrastarlos con la topología', ['Asumir el enlace de 10 Mbps porque es el más cercano a 8', 'Leer el porcentaje de pérdidas dentro de la opción -t', 'Usar el puerto de destino como índice del router'],
     '8 Mbps es compatible con ambas capacidades. Los saltos observados aportan evidencia de recorrido. Iperf no enumera routers en su puerto ni en -t.', ['Cuello de botella', 'Iperf']),
   question(76, 5, 'media', 1, '¿Por qué puede aumentar la pérdida al elevar la tasa ofrecida de un flujo UDP?',
-    'Las colas pueden llenarse si llegan más datos de los que sale por el recurso limitante', ['UDP va reduciendo el MSS anunciado en cada ACK', 'El servidor rechaza paquetes al completar el saludo TCP', 'Iperf convierte automáticamente Mbps a MB/s al duplicar la tasa'],
+    'Las colas pueden llenarse si los datos llegan más deprisa de lo que el recurso limitante puede atender', ['UDP va reduciendo el MSS anunciado en cada ACK', 'El servidor rechaza paquetes al completar el saludo TCP', 'Iperf convierte automáticamente Mbps a MB/s al duplicar la tasa'],
     'Una cola finita no puede retener indefinidamente una llegada más rápida que su salida. UDP no aplica el control de congestión de TCP por sí mismo.', ['Congestión', 'Cuello de botella']),
   question(77, 5, 'dificil', 3, 'Se prueba UDP al 150 % del caudal TCP de referencia. Sin estadísticas del receptor, ¿qué pérdida puedes deducir?',
     'Ninguna cifra exacta; se desconoce el comportamiento real de la ruta y sus colas', ['50 % por el exceso sobre 100 %', '33,33 % en cualquier red', '0 % porque UDP no espera ACK'],
@@ -381,8 +381,8 @@ function exercise(number, topic, type, content) {
   };
 }
 
-function field(label, answers, feedback) {
-  return { label, answers, feedback };
+function field(label, answers, feedback, grading = {}) {
+  return { label, answers, feedback, ...grading };
 }
 
 export const exercises = [
@@ -394,10 +394,10 @@ export const exercises = [
     fields: [field('IP origen de la respuesta', ['198.51.100.14'], 'El origen cuando se responde era el destino de la petición.'), field('Puerto origen de la respuesta', ['512'], 'La respuesta sale del proceso servidor que escucha en TCP 512.'), field('IP destino de la respuesta', ['192.0.2.24'], 'La dirección destino de la respuesta es la del cliente.'), field('Puerto destino de la respuesta', ['51934'], 'Usa el puerto que el cliente utilizó como origen.'), field('Valor numérico de IPv4 Protocol', ['6'], 'TCP tiene número de protocolo IPv4 6.')],
     solution: 'La respuesta es 198.51.100.14:512 → 192.0.2.24:51934. El protocolo es TCP y el campo IPv4 Protocol vale 6.',
   }),
-  exercise(2, 1, 'Construir un filtro de captura guardada', {
-    prompt: 'Sobre una captura guardada, escribe el filtro de visualización más corto para ver ambos sentidos del servicio de eco UDP 7. A continuación escribe el filtro que muestra exclusivamente los datagramas UDP dirigidos al puerto 7.',
+  exercise(2, 1, 'Construir un filtro de visualización', {
+    prompt: 'En una captura guardada, escribe una comparación con el campo de Wireshark que busca el puerto 7 tanto en el origen como en el destino de UDP. Después escribe una comparación con el campo que busca el 7 solo como puerto de destino de UDP.',
     hint: 'Wireshark tiene un campo que comprueba ambos puertos y otro que comprueba solo el destino.',
-    fields: [field('Ida y vuelta', ['udp.port == 7', 'udp.port==7', 'udp.port eq 7'], 'Emplea udp.port para evaluar cualquiera de los extremos de un datagrama UDP.'), field('Hacia UDP 7', ['udp.dstport == 7', 'udp.dstport==7', 'udp.dstport eq 7'], 'udp.dstport comprueba únicamente el campo de destino; udp.srcport seleccionaría el origen.')],
+    fields: [field('Ida y vuelta', ['udp.port == 7', 'udp.port==7', 'udp.port eq 7'], 'Emplea udp.port en minúsculas para evaluar cualquiera de los extremos de un datagrama UDP.', {caseSensitive: true, match: 'wireshark-conjunction'}), field('Hacia UDP 7', ['udp.dstport == 7', 'udp.dstport==7', 'udp.dstport eq 7'], 'udp.dstport comprueba únicamente el campo de destino. udp.srcport seleccionaría el origen.', {caseSensitive: true, match: 'wireshark-conjunction'})],
     solution: 'Usa udp.port == 7 para ambos sentidos y udp.dstport == 7 para las peticiones dirigidas al servicio. Son filtros aplicados después de capturar.',
   }),
   exercise(3, 1, 'Explicar multiplexación', {
@@ -425,7 +425,7 @@ export const exercises = [
     prompt: 'La fila procede de una captura didáctica de un paquete sin fragmentar. Calcula la cabecera TCP, los datos TCP y cuántos bytes anuncia A que podría recibir de B si la ventana no se escala.',
     context: { headers: ['Sentido', 'IPv4 IHL', 'IPv4 Total Length', 'TCP Data Offset', 'TCP Window'], rows: [['A → B', '5', '720', '8', '1536']] },
     hint: 'Multiplica IHL y Data Offset por 4 antes de sustraer. A publica su propia capacidad de recepción.',
-    fields: [field('Cabecera TCP, en bytes', ['32', '32 bytes', '32 b'], 'Data Offset son palabras de 4 bytes, así que 8 × 4 = 32.'), field('Datos TCP, en bytes', ['668', '668 bytes', '668 b'], 'La cabecera IPv4 mide 5 × 4 = 20. Quedan 720 − 20 − 32 bytes.'), field('Ventana de recepción que publica A, en bytes', ['1536', '1536 bytes', '1536 b', '1 536'], 'La ventana corresponde a A como receptor y aquí se da sin escalado.')],
+    fields: [field('Cabecera TCP, en bytes', ['32', '32 bytes', '32 B'], 'Data Offset se expresa en palabras de 4 bytes, así que 8 × 4 = 32 B.', {caseSensitive: true}), field('Datos TCP, en bytes', ['668', '668 bytes', '668 B'], 'La cabecera IPv4 mide 5 × 4 = 20. Quedan 720 − 20 − 32 bytes.', {caseSensitive: true}), field('Ventana de recepción que publica A, en bytes', ['1536', '1536 bytes', '1536 B', '1 536', '1 536 B', '1 536 bytes'], 'La ventana corresponde a A como receptor y aquí se da sin escalado.', {caseSensitive: true})],
     solution: 'Cabecera TCP 32 bytes. Datos 720 − 20 − 32 = 668 bytes. A anuncia capacidad para 1536 bytes de B a partir de su ACK.',
   }),
   exercise(7, 2, 'Reconstruir un cierre por sentidos', {
@@ -489,7 +489,7 @@ export const exercises = [
     prompt: 'En la traza didáctica la estación recibe una respuesta desde UDP 7 unas milésimas después de enviarle texto. Luego envía UDP a 80 de la misma IP en unicast y recibe ICMP 3/3. Escribe qué servicio respondió al primer datagrama e interpreta el código de la segunda respuesta.',
     context: { headers: ['Paquete', 'Resumen'], rows: [['1', '192.0.2.16:55012 → 198.51.100.18:7 UDP'], ['2', '198.51.100.18:7 → 192.0.2.16:55012 UDP'], ['3', '192.0.2.16:55012 → 198.51.100.18:80 UDP'], ['4', '198.51.100.18 → 192.0.2.16 ICMP tipo 3 código 3']] },
     hint: 'Compara el puerto origen del eco y diferencia ICMP 3/3 de ICMP 3/4.',
-    fields: [field('Servicio del primer intercambio', ['eco', 'eco udp', 'echo', 'udp echo'], 'UDP 7 es el servicio de eco usado en la práctica.'), field('Significado del aviso ICMP 3/3', ['puerto inalcanzable', 'puerto no alcanzable', 'puerto cerrado', 'destino inalcanzable: puerto inalcanzable', 'port unreachable'], 'El problema indicado es UDP 80 en el destino. Código 4 sería fragmentación necesaria.')],
+    fields: [field('Servicio del primer intercambio', ['eco', 'eco udp', 'udp eco', 'echo', 'udp echo', 'echo udp', 'servicio de eco'], 'UDP 7 es el servicio de eco usado en la práctica.'), field('Significado del aviso ICMP 3/3', ['puerto inalcanzable', 'puerto de destino inalcanzable', 'puerto no alcanzable', 'puerto cerrado', 'puerto udp 80 cerrado', 'udp 80 cerrado', 'destino inalcanzable: puerto inalcanzable', 'port unreachable'], 'El problema indicado es UDP 80 en el destino. Código 4 sería fragmentación necesaria.')],
     solution: 'UDP 7 devuelve el texto mediante el servicio de eco. ICMP 3/3 significa Destination Unreachable: Port Unreachable. La traza no aporta información sobre el estado de TCP 80.',
   }),
   exercise(16, 4, 'Razonar una difusión local', {
@@ -499,23 +499,25 @@ export const exercises = [
     rubric: ['Separa entrega IPv4 y procesamiento de la aplicación UDP.', 'Representa una única respuesta y justifica por qué procede de B.', 'Indica que el puerto de destino de la respuesta era el puerto origen de A.'],
   }),
   exercise(17, 5, 'Configurar un ensayo Iperf 2', {
-    prompt: 'Define los parámetros de cliente y servidor que seleccionarías en un ensayo Iperf 2 UDP de 8 segundos, con servidor 127.0.0.1, puerto 8096 y tasa ofrecida 2 Mbps. Anota el flag que habilita UDP, la opción y el valor que fijan la tasa ofrecida y la opción y el valor que fijan el tiempo. Después escribe en tu hoja ambos comandos completos.',
+    prompt: 'Configura un ensayo Iperf 2 UDP de 8 segundos con servidor 127.0.0.1, puerto 8096 y tasa ofrecida de 2 Mbps decimales. Usa la sintaxis del manual actual de Iperf 2. Escribe la opción que activa UDP y las opciones de tasa y tiempo con sus valores. Después prepara ambos comandos completos y compáralos con la rúbrica.',
     hint: 'El protocolo y el puerto son comunes; tasa y duración se indican en el lado cliente.',
-    fields: [field('Opción que activa UDP', ['-u'], 'El ensayo UDP usa la opción -u.'), field('Opción y valor de tasa', ['-b 2M', '-b 2000K', '-b 2000000'], 'Usa -b con 2M, o una cantidad equivalente de bits por segundo.'), field('Opción y valor de tiempo', ['-t 8'], 'El cliente usa -t seguido de la duración en segundos.')],
-    solution: 'Servidor local: iperf -u -s -p 8096. Cliente local: iperf -u -c 127.0.0.1 -p 8096 -b 2M -t 8. La tasa es el ritmo ofrecido.',
+    fields: [field('Opción que activa UDP', ['-u', '--udp'], 'El ensayo UDP usa la opción -u o --udp.', {caseSensitive: true}), field('Opción y valor de tasa', ['-b 2000000', '-b 2m', '-b 2.0m', '-b 2000k', '-b2000000', '-b2m', '-b2000k', '--bandwidth 2000000', '--bandwidth=2000000', '--bandwidth 2m', '--bandwidth=2m', '--bandwidth 2000k', '--bandwidth=2000k'], 'Usa -b 2000000. El manual actual interpreta 2m como dos millones de bit/s y usa M para un múltiplo binario.', {caseSensitive: true}), field('Opción y valor de tiempo', ['-t 8', '-t8', '--time 8', '--time=8'], 'El cliente usa -t o --time con la duración en segundos.', {caseSensitive: true})],
+    solution: 'Servidor local: iperf -u -s -p 8096. Cliente local: iperf -u -c 127.0.0.1 -p 8096 -b 2000000 -t 8. Se ofrecen 2 000 000 bit/s durante 8 segundos.',
+    rubric: ['Puse el servidor en modo de escucha y el cliente apunta a 127.0.0.1.', 'Configuré UDP y el puerto 8096 en ambos comandos.', 'Indiqué la tasa ofrecida y la duración en el cliente.'],
   }),
   exercise(18, 5, 'Calcular tasas y pérdidas de Iperf', {
     prompt: 'La referencia TCP es 16 Mbps. Calcula el 75 % y 150 % para los dos ensayos UDP. En el ensayo más rápido se esperaban 2400 datagramas y se registraron 180 pérdidas. Calcula el porcentaje de pérdidas y cuántos datagramas llegaron.',
     hint: 'Usa 0,75 y 1,50 como factores. Divide perdidos por el total esperado, no por el número recibido.',
-    fields: [field('Tasa al 75 %, en Mbps', ['12', '12 Mbps', '12 Mbit/s'], '16 × 0,75 = 12.'), field('Tasa al 150 %, en Mbps', ['24', '24 Mbps', '24 Mbit/s'], '16 × 1,50 = 24.'), field('Pérdida, en porcentaje', ['7,5', '7.5', '7,5 %', '7.5 %', '7,5%', '7.5%'], '180 / 2400 × 100 = 7,5.'), field('Datagramas recibidos', ['2220', '2 220', '2220 datagramas'], '2400 − 180 = 2220.')],
+    fields: [field('Tasa al 75 %, en Mbps', ['12', '12 Mbps', '12 Mbit/s'], '16 × 0,75 = 12 Mbps.', {caseSensitive: true}), field('Tasa al 150 %, en Mbps', ['24', '24 Mbps', '24 Mbit/s'], '16 × 1,50 = 24 Mbps.', {caseSensitive: true}), field('Pérdida, en porcentaje', ['7,5', '7.5', '7,5 %', '7.5 %', '7,5%', '7.5%'], '180 / 2400 × 100 = 7,5.'), field('Datagramas recibidos', ['2220', '2 220', '2220 datagramas'], '2400 − 180 = 2220.')],
     solution: 'Tasas de 12 y 24 Mbps. Se perdieron 180 / 2400 × 100 = 7,5 % y llegaron 2220. La pérdida se obtiene del informe de recepción.',
   }),
   exercise(19, 5, 'Interpretar dos salidas de medición', {
     prompt: 'Lee las dos filas TCP. Ambos volúmenes se expresan en MB decimales. Calcula el caudal de cada fila en Mbps. En otra prueba UDP se registra jitter 1,6 ms; explica en tu hoja si ese número representa caudal, pérdidas o variación de retardo.',
     context: { headers: ['Salida didáctica', 'Duración', 'Transferencia'], rows: [['Cliente TCP', '4,0 s', '8,0 MB'], ['Servidor TCP', '5,0 s', '8,0 MB']] },
     hint: 'Multiplica los MB por ocho para obtener Mbit. Tasa es volumen dividido por tiempo.',
-    fields: [field('Caudal de cliente, en Mbps', ['16', '16 Mbps', '16 Mbit/s'], '8 MB son 64 Mbit. Divide por 4 s.'), field('Caudal de servidor, en Mbps', ['12,8', '12.8', '12,8 Mbps', '12.8 Mbps'], 'El mismo numerador de 64 Mbit se divide por 5 s.')],
+    fields: [field('Caudal de cliente, en Mbps', ['16', '16 Mbps', '16 Mbit/s'], '8 MB son 64 Mbit. Divide por 4 s.', {caseSensitive: true}), field('Caudal de servidor, en Mbps', ['12,8', '12.8', '12,8 Mbps', '12.8 Mbps', '12,8 Mbit/s', '12.8 Mbit/s'], 'El mismo numerador de 64 Mbit se divide por 5 s.', {caseSensitive: true})],
     solution: 'Cliente: 64/4 = 16 Mbps. Servidor: 64/5 = 12,8 Mbps. El jitter de 1,6 ms ilustra variación de retardo; no indica cuántos datagramas faltaron.',
+    rubric: ['Multipliqué los 8 MB decimales por ocho para obtener 64 Mbit y dividí ese volumen por cada duración.', 'Identifiqué 1,6 ms como una medida de la variación del retardo.'],
   }),
   exercise(20, 5, 'Contrastar rendimiento y ruta', {
     difficulty: 'dificil',
@@ -534,7 +536,7 @@ export const flashcards = [
   [4, 1, '¿Cuánto mide cada puerto?', '16 bits o 2 bytes.'],
   [5, 1, 'Rexec y eco en las capturas de la práctica', 'Rexec usa TCP 512. Eco usa UDP 7 en el experimento de udp.exe.'],
   [6, 2, 'Apertura TCP en tres pasos', 'SYN del iniciador, SYN+ACK del receptor y ACK del iniciador.'],
-  [7, 2, '¿Qué significan SEQ y ACK?', 'SEQ señala la posición del primer byte de datos del segmento. ACK señala el siguiente byte contiguo esperado del par cuando la bandera ACK es válida.'],
+  [7, 2, '¿Qué significan SEQ y ACK?', 'SEQ señala la posición del primer byte de datos en un segmento sin SYN. Con SYN señala el número inicial. Si la bandera ACK está activa, el campo ACK indica la siguiente posición contigua esperada del otro extremo.'],
   [8, 2, '¿Qué control TCP consume espacio de secuencia?', 'SYN y FIN, una posición cada uno. ACK puro y RST sin datos no consumen posiciones.'],
   [9, 2, 'Data Offset = 7', 'Cabecera TCP de 7 palabras de 4 bytes, es decir, 28 bytes.'],
   [10, 2, 'Cabecera TCP mínima y máxima', '20 bytes sin opciones; hasta 60 bytes según el valor de Data Offset.'],
@@ -584,7 +586,7 @@ export const glossary = [
   ['Longitud total IPv4', 'Bytes del datagrama o del fragmento IPv4 observado, incluida su cabecera.'],
   ['Longitud UDP', 'Número de bytes del datagrama UDP original, incluidas su cabecera de 8 bytes y la carga.'],
   ['MF', 'Indicador More Fragments de IPv4. Si vale 1, existen fragmentos con desplazamiento mayor.'],
-  ['MSS', 'Máximo de datos TCP de un segmento, sin cabeceras. Un extremo puede anunciar su límite de recepción en el SYN.'],
+  ['MSS', 'Máximo de datos TCP de un segmento. El valor anunciado en el SYN supone cabeceras IP y TCP mínimas. El emisor ajusta la carga si incorpora opciones o la ruta tiene un límite menor.'],
   ['MTU', 'Tamaño máximo del paquete que puede transportar un enlace sin fragmentación en el modelo IPv4 de la práctica.'],
   ['Next-Hop MTU', 'Campo del ICMPv4 de fragmentación necesaria que indica el límite del enlace de salida.'],
   ['Pérdida de datagramas', 'Datagramas esperados que no llegaron. Su porcentaje es ese recuento dividido por el total esperado, por cien.'],

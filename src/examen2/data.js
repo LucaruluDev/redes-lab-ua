@@ -21,7 +21,7 @@ export const technicalSources = [
   ['RFC 3022 · NAT y traducción de puertos', 'https://www.rfc-editor.org/rfc/rfc3022.html'],
   ['RFC 1812 · Encaminamiento IPv4', 'https://www.rfc-editor.org/rfc/rfc1812.html'],
   ['RFC 2131 · DHCPv4', 'https://www.rfc-editor.org/rfc/rfc2131.html'],
-  ['iPerf · Opciones por versión', 'https://iperf.fr/iperf-doc.php'],
+  ['iPerf 2 · Manual del proyecto', 'https://iperf2.sourceforge.io/iperf-manpage.html'],
   ['Wireshark · Campos TCP', 'https://www.wireshark.org/docs/dfref/t/tcp.html'],
 ];
 
@@ -33,19 +33,19 @@ export const cheatSections = [
   ]],
   ['Fórmulas y cálculos', [
     'ACK acumulativo = primer byte que todavía se espera. En una secuencia contigua, se suma la carga TCP y un valor por cada SYN o FIN.',
-    'Carga TCP máxima por camino = PMTU − cabecera IPv4 − cabecera TCP, limitada también por el MSS anunciado por el receptor.',
+    'Carga TCP máxima = el menor valor entre la PMTU menos ambas cabeceras reales y el MSS del receptor menos los bytes adicionales de opciones IPv4/TCP.',
     'UDP Length = 8 B + carga UDP. El desplazamiento IPv4 se expresa en unidades de 8 B.',
     'Tasa en bit/s = bytes × 8 / segundos. Pérdida UDP (%) = 100 × datagramas perdidos / datagramas esperados.',
   ]],
   ['Cabeceras y campos', [
     'TCP: puertos de 16 bits, Seq y ACK de 32 bits, Data Offset en palabras de 32 bits y cabecera mínima de 20 B.',
     'UDP: puerto origen, puerto destino, Length y checksum. Cada campo ocupa 16 bits.',
-    'DHCPv4 usa UDP 68 en el cliente y 67 en el servidor. Entre relay y servidor se usa UDP 67 en ambos extremos. xid identifica la transacción, yiaddr indica la dirección ofrecida y giaddr identifica el enlace del cliente a través del relay.',
+    'DHCPv4 usa UDP 68 en el cliente y 67 en el servidor. Entre relay y servidor se usa UDP 67 en ambos extremos. xid identifica la transacción, yiaddr contiene la IPv4 ofrecida o asignada y giaddr identifica el enlace del cliente a través del relay.',
   ]],
   ['Procedimientos', [
     'TCP: escribe dos columnas, una por sentido. Suma a la secuencia del emisor y lee el ACK desde el receptor.',
     'Ruta: compara la IP destino con cada prefijo, elige la coincidencia más larga y determina interfaz de salida y siguiente salto. Comprueba el camino de vuelta.',
-    'PAT: separa las tuplas antes y después de traducir. Para el retorno, consulta la fila con el protocolo y el puerto externo correspondientes al flujo.',
+    'PAT: separa las tuplas antes y después de traducir. En el modelo del laboratorio, busca el protocolo, la IP y el puerto exteriores en la tabla. Según el traductor, también pueden intervenir los valores del extremo remoto.',
     'DHCP: ordena Discover, Offer, Request y ACK. Sigue xid y cliente antes de dar por pertenecientes a la misma transacción dos tramas.',
   ]],
   ['Comandos y filtros', [

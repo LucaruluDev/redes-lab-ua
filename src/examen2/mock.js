@@ -1,8 +1,10 @@
 import { remainingSeconds } from '../progress.js';
+import { assessmentRevision } from '../revisions.js';
 import { exam2Config, examDefaults, provisionalNotice } from './config.js';
 import { topics, questions, exercises, topicName } from './data.js';
 import { createExam, finishResult, gradeItem } from './assessment.js';
 import { correctQuestion, esc, fieldsFor, list, paragraphs, path, scenario, solution, title } from './components.js';
+import { previousActivities } from './previous-assessment.js';
 
 const sessionKey = 'redes-exam2-session';
 const bank = new Map([...questions, ...exercises].map(item => [item.id, item]));
@@ -13,10 +15,19 @@ let result = null;
 let root;
 let saveResult;
 
+function itemForAttempt(id, revision = 1) {
+  const item = bank.get(id);
+  const previous = revision === 1 && previousActivities[id];
+  if (!item || !previous) return item;
+  const { answers, ...content } = previous;
+  const fields = answers && item.fields.map((field, index) => ({ label: field.label, answers: answers[index] }));
+  return { ...item, ...content, revision, ...(fields ? { fields } : {}) };
+}
+
 function restore() {
   try {
     const stored = JSON.parse(sessionStorage.getItem(sessionKey));
-    const items = stored.ids.map(id => bank.get(id));
+    const items = stored.ids.map(id => itemForAttempt(id, stored.revisions?.[id]));
     if (!items.length || items.length > 100 || items.some(item => !item) || !Number.isFinite(stored.deadline) ||
         !stored.answers || !Array.isArray(stored.checked) || !stored.settings ||
         !['testWeight', 'writtenWeight', 'wrongPenalty'].every(key => Number.isFinite(stored.settings[key]))) return null;
@@ -29,7 +40,9 @@ function persist() {
     if (!active) sessionStorage.removeItem(sessionKey);
     else {
       const { items, ...session } = active;
-      sessionStorage.setItem(sessionKey, JSON.stringify({ ...session, ids: items.map(item => item.id) }));
+      const ids = items.map(item => item.id);
+      sessionStorage.setItem(sessionKey, JSON.stringify({ ...session, ids,
+        revisions: Object.fromEntries(items.map(item => [item.id, item.revision ?? assessmentRevision(item.id)])) }));
     }
   } catch { /* The active attempt remains usable in this tab. */ }
 }
@@ -107,6 +120,7 @@ function attemptView() {
   root.innerHTML = title('Segundo examen · Prácticas 3 y 4', 'Simulacro en curso', 'Puedes cambiar de sección y volver a este intento en la misma pestaña.') + examNotice() + `
     <div class="exam-top"><div><div id="e2-timer" class="timer" aria-label="Tiempo restante"></div><span class="small muted" id="e2-answer-count"></span></div>
     <button class="btn" type="button" data-mock="finish">Entregar simulacro</button></div>
+    ${active.items.some(item => item.revision === 1) ? '<p class="callout" role="note">Este intento conserva los criterios con que se inició. Después de entregar podrás consultar las actividades actualizadas.</p>' : ''}
     ${active.items.map((item, index) => {
       const answer = active.answers[item.id];
       const checked = active.checked.includes(item.id);
@@ -123,6 +137,7 @@ function attemptView() {
 }
 
 function itemFeedback(item, entry, studyLink = true) {
+  if ((entry.revision ?? 1) !== assessmentRevision(item.id)) return `<p class="small">${entry.correct} de ${entry.total} respuestas correctas según los criterios del intento.</p><a href="${item.fields ? path('practicos', item.id) : path('entrenamiento', item.id)}">Consultar actividad actualizada</a>`;
   if (!item.fields) return correctQuestion(item, entry.given, studyLink);
   return `<p class="small">${entry.correct} de ${entry.total} campos correctos.</p>${solution(item)}`;
 }
@@ -138,6 +153,8 @@ function resultView(result) {
   root.innerHTML = title('Segundo examen · Prácticas 3 y 4', 'Resultado del simulacro', newDate(result.date)) + examNotice() + `
     <section class="card result-center"><div class="score">${result.score}%</div>
       <p>${result.expired ? 'Entregado al agotarse el tiempo.' : 'Intento entregado.'} Resultado de entrenamiento.</p>
+      <p>${result.items.reduce((sum, item) => sum + item.correct, 0)} aciertos · ${result.items.reduce((sum, item) => sum + item.total - item.correct - blankCount(item), 0)} fallos · ${result.items.reduce((sum, item) => sum + blankCount(item), 0)} en blanco.</p>
+      <p class="small muted">Cada pregunta de test y cada campo escrito cuentan como una respuesta en este recuento.</p>
       <div class="actions">${active ? `<a class="btn" href="${path('simulacro')}">Volver a mi intento</a>` : '<button class="btn" type="button" data-mock="new">Nuevo simulacro</button>'}<a class="btn secondary" href="${path('estadisticas')}">Ver historial</a></div>
     </section>
     <div class="section-title"><h2>Puntuación por bloque</h2></div><div class="card"><ul>${[...counters].map(([id, value]) => `<li>${esc(topicName(id))} · ${formatPoints(value.points)} / ${formatPoints(value.max)}</li>`).join('')}</ul></div>
@@ -145,6 +162,11 @@ function resultView(result) {
     ${result.items.map((entry, index) => {
       const item = bank.get(entry.id);
       const given = entry.given;
+      const previousRevision = (entry.revision ?? 1) !== assessmentRevision(entry.id);
+      if (item && previousRevision) return `<details class="card e2-review"><summary>${index + 1}. ${esc(topicName(entry.topic))} · ${formatPoints(entry.points)} / ${formatPoints(entry.max)} puntos</summary>
+        <h3>${paragraphs(item.prompt)}</h3><p>Actividad corregida con los criterios vigentes en la fecha del intento. Se conserva la puntuación histórica.</p>
+        <p>Respuesta registrada: ${esc(Array.isArray(given) ? given.map(value => value || 'En blanco').join(' · ') : (given === null ? 'En blanco' : `Opción ${given + 1}`))}</p>
+        <a href="${item.fields ? path('practicos', item.id) : path('entrenamiento', item.id)}">Consultar actividad actualizada</a></details>`;
       const answer = item?.fields ? `<ul>${item.fields.map((field, position) => `<li>${esc(field.label)} · ${esc(given[position] || 'En blanco')}</li>`).join('')}</ul>`
         : `<p>Tu respuesta: ${esc(item?.options[given] ?? 'En blanco')}</p>`;
       return `<details class="card e2-review"><summary>${index + 1}. ${esc(topicName(entry.topic))} · ${formatPoints(entry.points)} / ${formatPoints(entry.max)} puntos</summary>
@@ -155,6 +177,10 @@ function resultView(result) {
 
 function answered(value) {
   return Array.isArray(value) ? value.some(entry => String(entry ?? '').trim()) : Number.isInteger(value);
+}
+
+function blankCount(item) {
+  return Array.isArray(item.given) ? item.given.filter(value => !value.trim()).length : Number(item.given === null);
 }
 
 function updateClock(seconds = remainingSeconds(active.deadline)) {
@@ -236,9 +262,11 @@ export function mountMock(element, past) {
       }
       active.checked.push(id);
       persist();
-      article.querySelectorAll('input').forEach(input => { input.disabled = true; });
+      const item = active.items.find(item => item.id === id);
+      if (item.fields) article.querySelectorAll('input').forEach(input => { input.disabled = true; });
+      else article.querySelector('.options').outerHTML = options(item, active.answers[id], true);
       article.querySelector('[data-mock-feedback]').remove();
-      action.insertAdjacentHTML('beforebegin', itemFeedback(bank.get(id), gradeItem(bank.get(id), active.answers[id], active.settings), false));
+      action.insertAdjacentHTML('beforebegin', itemFeedback(item, gradeItem(item, active.answers[id], active.settings), false));
       action.remove();
       article.tabIndex = -1;
       article.focus();
