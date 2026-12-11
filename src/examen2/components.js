@@ -30,13 +30,23 @@ export function diagram(figure) {
   </figure>`;
 }
 
+function dataTable({ title: name, headers, rows }) {
+  return `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(name ?? 'Datos del enunciado')}"><table>
+    ${name ? `<caption>${esc(name)}</caption>` : ''}
+    <thead><tr>${headers.map(value => `<th scope="col">${esc(value)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
 export function scenario(exercise) {
-  const context = exercise.context;
-  const table = context?.headers?.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Datos del enunciado"><table>
-    <thead><tr>${context.headers.map(value => `<th scope="col">${esc(value)}</th>`).join('')}</tr></thead>
-    <tbody>${context.rows.map(row => `<tr>${row.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>
-  </table></div>` : '';
-  return `${table}${diagram(exercise.diagram)}`;
+  const tables = exercise.context?.headers?.length ? [exercise.context, ...(exercise.tables ?? [])] : (exercise.tables ?? []);
+  const capture = exercise.capture;
+  return `${tables.map(dataTable).join('')}${diagram(exercise.diagram)}${capture ? `<figure class="specific-capture">
+    <figcaption>${esc(capture.title)} <span class="pill">Captura didáctica simulada</span></figcaption>
+    ${dataTable({ title: 'Lista de paquetes', headers: capture.columns, rows: capture.rows })}
+    <div class="specific-layers">${capture.layers.map(layer => `<details open><summary>${esc(layer.title)}</summary>
+      <dl>${layer.fields.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>`).join('')}</div>
+  </figure>` : ''}`;
 }
 
 export function solution(exercise) {
@@ -45,15 +55,31 @@ export function solution(exercise) {
     ${exercise.rubric?.length ? list(exercise.rubric) : ''}</div>`;
 }
 
-export function fieldsFor(item, group, answers = [], disabled = false) {
-  return `<div class="fields two">${item.fields.map((field, index) => `<div>
-    <label for="${group}-${index}">${esc(field.label)}</label>
-    <input id="${group}-${index}" name="${group}-${index}" data-field="${index}" value="${esc(answers?.[index])}" maxlength="500" autocomplete="off" ${disabled ? 'disabled' : ''}>
-  </div>`).join('')}</div>`;
+export function fieldsFor(item, group, answers = [], disabled = false, paper = false) {
+  const fieldInput = index => `<input id="${group}-${index}" name="${group}-${index}" data-field="${index}" value="${esc(answers?.[index])}" maxlength="500" autocomplete="off" ${disabled ? 'disabled' : ''}>`;
+  const grouped = new Set();
+  const tables = (item.answerTables ?? []).map(table => `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(table.title)}"><table>
+    <caption>${esc(table.title)}</caption><thead><tr>${table.headers.map(header => `<th scope="col">${esc(header)}</th>`).join('')}</tr></thead>
+    <tbody>${table.rows.map(row => `<tr>${row.map(index => {
+      grouped.add(index);
+      return `<td>${paper ? '<span aria-label="Casilla para resolver en papel">____</span>' : `<label class="specific-visually-hidden" for="${group}-${index}">${esc(item.fields[index].label)}</label>${fieldInput(index)}`}</td>`;
+    }).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+  const individual = item.fields.flatMap((field, index) => grouped.has(index) ? [] : [{ field, index }]);
+  return `${tables}${paper
+    ? (individual.length ? `<ol class="specific-paper-prompts">${individual.map(({ field }) => `<li>${esc(field.label)}</li>`).join('')}</ol>` : '')
+    : (individual.length ? `<div class="fields two">${individual.map(({ field, index }) => `<div><label for="${group}-${index}">${esc(field.label)}</label>${fieldInput(index)}</div>`).join('')}</div>` : '')}`;
 }
 
 export function correctQuestion(question, given, studyLink = true) {
   return `<div class="e2-response"><h3>${given === question.answer ? 'Respuesta correcta' : 'Corrección'}</h3>
     <p><strong>${esc(question.options[question.answer])}</strong></p><p>${paragraphs(question.explanation)}</p>
     <p class="small muted">${esc(question.source)}</p>${studyLink ? `<a href="${path('temario', question.topic)}">Repasar este bloque →</a>` : ''}</div>`;
+}
+
+export function fieldFeedback(checks) {
+  return `<div class="table-scroll specific-correction" tabindex="0" role="region" aria-label="Corrección por campos"><table>
+    <caption>Corrección por campos</caption><thead><tr><th scope="col">Campo</th><th scope="col">Tu respuesta</th><th scope="col">Resultado</th><th scope="col">Valor esperado</th><th scope="col">Motivo</th></tr></thead>
+    <tbody>${checks.map(field => `<tr><th scope="row">${esc(field.label)}</th><td>${field.given.trim() ? paragraphs(field.given) : 'En blanco'}</td>
+      <td class="${field.correct ? 'specific-ok' : 'specific-error'}">${field.correct ? 'Correcto' : field.given.trim() ? 'Incorrecto' : 'Sin responder'}</td>
+      <td>${esc(field.expected)}</td><td>${paragraphs(field.feedback)}</td></tr>`).join('')}</tbody></table></div>`;
 }

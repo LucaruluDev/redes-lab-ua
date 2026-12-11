@@ -3,9 +3,11 @@ import { assessmentKey } from '../revisions.js';
 import { cheatSections, courseSources, exercises, flashcards, glossary, questions, technicalSources, topicName, topics } from './data.js';
 import { checkFields } from './assessment.js';
 import { correctQuestion, diagram, esc, fieldsFor, list, paragraphs, path, scenario, solution, title } from './components.js';
-import { exam2Config } from './config.js';
 import { mountMock } from './mock.js';
 import { labCount, mountLabs } from './labs.js';
+import { relatedQuestions, specificByType } from './specific-data.js';
+import { mountPreparation, showSpecificCheat } from './specific-view.js';
+import { guidanceNote, mountSpecificMock } from './specific-mock.js';
 
 const label = 'Segundo examen · Prácticas 3 y 4';
 const grades = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
@@ -81,9 +83,9 @@ function topicCard(topic, progress) {
 function overview(page, progress) {
   const counts = progressCounts(progress);
   page.innerHTML = title(label, 'Preparar el segundo examen', 'Estudia transporte, traducción de direcciones, encaminamiento y configuración automática. Practica por escrito desde el primer bloque.') + `
-    <section class="e2-study-banner"><div><h2>Empieza por un ejercicio escrito</h2><p>Reconstruye mensajes, interpreta trazas y calcula los campos antes de consultar la solución.</p>
-    <div class="actions">${link('Ejercicios prácticos', 'practicos')}${link('Simulacro', 'simulacro', '', 'secondary')}</div></div>
-    <span class="e2-format">${exam2Config.official.status === 'confirmed' ? 'Formato confirmado' : 'Formato oficial pendiente de confirmación'}</span></section>
+    <section class="e2-study-banner specific-banner"><div><h2>Preparación específica · P3 y P4</h2><p>Practica respuestas TCP, cabeceras UDP, cálculo de ACK, tablas NAT, capturas DHCP y encaminamiento.</p>
+    <div class="actions">${link('Preparar los formatos', 'preparacion')}${link('Simulacro específico del examen', 'simulacro-especifico', '', 'secondary')}</div>
+    ${guidanceNote()}</div></section>
     ${metrics([[topics.length,'Bloques'],[questions.length,'Preguntas'],[exercises.length,'Ejercicios escritos'],[labCount,'Laboratorios'],[flashcards.length,'Flashcards'],[counts.answered,'Preguntas practicadas'],[exercises.filter(exercise => progress.completed.includes(assessmentKey(exercise.id))).length,'Ejercicios completados'],[counts.rate,'Acierto personal']])}
     <div class="section-title"><h2>Temario del examen</h2><a href="${path('fuentes')}">Fuentes y cobertura →</a></div>
     <div class="grid two">${topics.map(topic => topicCard(topic, progress)).join('')}</div>`;
@@ -200,7 +202,9 @@ function statistics(page, progress, manageData) {
   page.innerHTML = title(label, 'Estadísticas', 'Tu actividad de las prácticas 3 y 4 se guarda en este navegador.') + metrics([
     [answered,'Preguntas realizadas'],[questions.length - answered,'Pendientes'],[rate,'Acierto por intento'],[failed.length,'Preguntas falladas'],[progress.reviewed.length,'Flashcards repasadas'],[exercises.filter(exercise => progress.completed.includes(assessmentKey(exercise.id))).length,'Ejercicios completados'],[progress.exams.length,'Simulacros en historial'],[progress.studied.length,'Bloques leídos'],
   ]) + `<div class="grid two"><section class="card"><h2>Errores por bloque</h2><div class="rounded-list">${topics.map(topic => `<a href="${path('entrenamiento', topic.id)}">${esc(topic.title)} · ${failed.filter(question => question.topic === topic.id).length} pendientes de corregir</a>`).join('')}</div></section>
-    <section class="card"><h2>Historial de simulacros</h2>${progress.exams.length ? `<div class="rounded-list">${progress.exams.map((result, index) => `<a href="${path('simulacro', String(index + 1))}">${esc(new Date(result.date).toLocaleString('es-ES'))} · ${result.score}% · ${result.items.length} actividades</a>`).join('')}</div>` : '<p>Todavía no has hecho ningún simulacro.</p>'}</section></div>
+    <section class="card"><h2>Historial de simulacros completos</h2>${progress.exams.length ? `<div class="rounded-list">${progress.exams.map((result, index) => `<a href="${path('simulacro', String(index + 1))}">${esc(new Date(result.date).toLocaleString('es-ES'))} · ${result.score}% · ${result.items.length} actividades</a>`).join('')}</div>` : '<p>Todavía no has hecho ningún simulacro completo.</p>'}</section></div>
+    <div class="section-title"><h2>Preparación específica</h2></div><section class="card"><p>${Object.keys(progress.specific.attempts).length} ejercicios practicados · ${progress.specific.exams.length} simulacros específicos</p>
+    <div class="actions">${link('Ver progreso por tipo', 'preparacion', '', 'secondary')}${link('Ver historial específico', 'simulacro-especifico', '', 'secondary')}</div></section>
     <div class="section-title"><h2>Gestionar mis datos</h2></div>${manageData(2)}`;
 }
 
@@ -250,16 +254,24 @@ export function mountSecond(element, route, id, progress, save, manageData) {
   const page = document.createElement('div');
   page.className = 'e2-page';
   element.append(page);
+  if (['preparacion', 'simulacro-especifico', 'chuleta-especifica'].includes(route)) {
+    page.classList.add('specific-page');
+    if (route === 'preparacion') return mountPreparation(page, id, progress.specific, () => save('specific'));
+    if (route === 'simulacro-especifico') return mountSpecificMock(page, id);
+    return showSpecificCheat(page);
+  }
   const topic = topics.find(topic => topic.id === id);
   const exercise = exercises.find(exercise => exercise.id === id);
   const question = questions.find(question => question.id === id);
   const mode = id === 'falladas' ? 'wrong' : 'all';
+  const format = id?.startsWith('formato-') ? specificByType.get(id.slice('formato-'.length)) : undefined;
   function show() {
     switch (route) {
       case 'temario': return topic ? lesson(page, topic, progress) : syllabus(page, progress);
       case 'entrenamiento': {
+        if (format && quiz?.key !== id) quiz = { items: shuffle(relatedQuestions(format)), selected: null, checked: false, index: 0, correct: 0, key: id };
         if (question && quiz?.key !== question.id) quiz = { items: [question], selected: null, checked: false, index: 0, correct: 0, key: question.id };
-        return question ? quizView(page, progress) : training(page, progress, topic?.id ?? '', mode);
+        return question || format ? quizView(page, progress) : training(page, progress, topic?.id ?? '', mode);
       }
       case 'practicos': return exercise ? exerciseView(page, exercise, progress) : practical(page, progress);
       case 'simulacro': return mountMock(page, progress.exams[Number(id) - 1]);
@@ -296,7 +308,8 @@ export function mountSecond(element, route, id, progress, save, manageData) {
     }
     if (action === 'reset-quiz') {
       quiz = null;
-      if (question) location.hash = path('entrenamiento', question.topic);
+      if (format) location.hash = path('preparacion', format.id);
+      else if (question) location.hash = path('entrenamiento', question.topic);
       else show();
       return;
     }

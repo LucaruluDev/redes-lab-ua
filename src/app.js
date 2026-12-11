@@ -11,6 +11,7 @@ import { landing } from './landing.js';
 import { mountSecond, secondSummary } from './examen2/view.js';
 import { exam2Config } from './examen2/config.js';
 import { connectMock, tickMock } from './examen2/mock.js';
+import { connectSpecific, tickSpecificMock } from './examen2/specific-mock.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,11 +21,13 @@ let progress=readProgress(safeStorage),quiz=null,exam=null,lastResult=null,exerc
 try{const x=JSON.parse(sessionStorage.getItem('redes-exam'));if(x&&Number.isFinite(x.deadline)&&Number.isFinite(x.minutes)&&x.minutes>=1&&x.minutes<=180&&Number.isInteger(x.fragmentCase?.total)&&Number.isInteger(x.fragmentCase?.mtu)){const v=validateProgress({...emptyProgress(),exams:[{score:0,date:new Date().toISOString(),review:{items:x.items,answers:x.answers}}]});exam={...x,...v.exams[0].review}}}catch{}
 let study = readStudy(safeStorage);
 
-function saveStudy(examNumber = 2) {
+function saveStudy(scope = 2) {
   try {
     const stored = readStudy(safeStorage);
-    if (examNumber === 1) stored.firstActivity = study.firstActivity;
-    else stored.second = study.second;
+    if (scope === 1) stored.firstActivity = study.firstActivity;
+    else if (scope === 'specific') stored.second.specific = study.second.specific;
+    else if (scope === 'reset-second') stored.second = study.second;
+    else stored.second = { ...study.second, specific: stored.second.specific };
     localStorage.setItem(studyKey, JSON.stringify(validateStudy(stored)));
   } catch { toast('No se pudo guardar. Exporta tu progreso para conservarlo.'); }
 }
@@ -46,6 +49,7 @@ connectMock(result => {
   }
   saveStudy();
 });
+connectSpecific(() => study.second.specific, () => saveStudy('specific'));
 
 function manageData(number) {
   return `<section class="card"><div class="actions">
@@ -70,7 +74,7 @@ function resetProgress(examNumber) {
   if (!confirm('¿Borrar respuestas, marcadores, repaso e historial de este examen?')) return;
   if (examNumber === 2) {
     study.second = emptyStudy().second;
-    saveStudy();
+    saveStudy('reset-second');
   } else {
     progress = emptyProgress();
     study.firstActivity = emptyStudy().firstActivity;
@@ -97,9 +101,10 @@ const firstLinks = [
   ['stats', 'Estadísticas', 'stats'], ['falladas', 'Preguntas falladas', 'test'], ['traps', 'Trampas del profesor', 'trap'],
 ];
 const secondLinks = [
-  ['', 'Inicio', 'home'], ['temario', 'Temario', 'book'], ['entrenamiento', 'Entrenamiento', 'test'],
-  ['practicos', 'Ejercicios prácticos', 'lab'], ['simulacro', 'Simulacro', 'exam'], ['labs', 'Laboratorios', 'lab'],
-  ['flashcards', 'Flashcards', 'cards'], ['chuleta', 'Chuleta', 'cheat'], ['estadisticas', 'Estadísticas', 'stats'],
+  ['', 'Inicio', 'home'], ['preparacion', 'Preparación específica', 'book'], ['simulacro-especifico', 'Simulacro específico', 'exam'],
+  ['chuleta-especifica', 'Chuleta específica', 'cheat'], ['temario', 'Temario', 'book'], ['entrenamiento', 'Entrenamiento', 'test'],
+  ['practicos', 'Ejercicios prácticos', 'lab'], ['simulacro', 'Simulacro completo', 'exam'], ['labs', 'Laboratorios', 'lab'],
+  ['flashcards', 'Flashcards', 'cards'], ['chuleta', 'Chuleta completa', 'cheat'], ['estadisticas', 'Estadísticas', 'stats'],
   ['falladas', 'Preguntas falladas', 'test'], ['glosario', 'Glosario', 'book'],
 ].map(([route, name, glyph]) => [route ? `examen2/${route}` : 'examen2', name, glyph]);
 
@@ -245,5 +250,5 @@ document.addEventListener('input',event=>{const el=event.target;if(el.dataset.ex
 document.addEventListener('change',async event=>{const el=event.target;if(el.id==='flash-topic'){flashDeck=flashcards.filter(c=>!+el.value||c.topic===+el.value);flashIndex=0;flipped=false;cards()}if(el.id==='progress-file'&&el.files[0]){try{if(el.files[0].size>16000000)throw Error('La copia supera el límite de 16 MB.');const imported=readBackup(JSON.parse(await el.files[0].text()),readStudy(safeStorage));if(confirm(imported.legacy?'¿Sustituir el progreso del primer examen por esta copia?':'¿Sustituir el progreso de ambos exámenes por esta copia?')){storeBackup(localStorage,imported);progress=imported.first;study=imported.study;render();toast('Progreso importado')}}catch(e){toast('No se pudo importar: '+e.message)}}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('#sidebar').classList.remove('open');return}if(event.target.matches('input,textarea,select'))return;const row=event.target.closest('.packet-row');if(row&&['Enter',' '].includes(event.key)){event.preventDefault();row.click();return}if(location.hash==='#cards'){if(event.key==='ArrowRight'){$('[data-action="flash-next"]').click()}if(event.key==='ArrowLeft'){$('[data-action="flash-prev"]').click()}if(event.key===' '&&event.target===document.body){event.preventDefault();$('[data-action="flash-flip"]').click()}}});
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
-setInterval(() => { tick(); tickMock(); }, 500);
+setInterval(() => { tick(); tickMock(); tickSpecificMock(); }, 500);
 render();

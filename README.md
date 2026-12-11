@@ -42,7 +42,11 @@ La portada del primer examen está en `#examen1`. Los enlaces anteriores como `#
 - Cuatro laboratorios de TCP y MTU del camino, encaminamiento estático, NAT/PAT y Wireshark simulado con trazas TCP, UDP y DHCPv4.
 - 67 flashcards, chuleta móvil, estadísticas e historial de simulacros del segundo examen.
 
-El simulacro de `#examen2/simulacro` permite configurar duración, cantidad, dificultad, distribución por bloques, proporción de test y escrito, puntuación, penalización y momento de la corrección. La aplicación muestra el aviso de formato provisional mientras esté pendiente la confirmación docente. Consulta [fuentes y cobertura](docs/examen-2.md) y [preguntas pendientes para el profesorado](PENDIENTES_EXAMEN_2.md).
+En `#examen2/preparacion` hay seis formatos de preparación específica, 60 ejercicios escritos nuevos y 90 referencias a preguntas del banco auditado. La chuleta de esos formatos está en `#examen2/chuleta-especifica`. Las prioridades siguen orientaciones de otro grupo y están pendientes de confirmación por el profesor del nuestro.
+
+El simulacro específico de `#examen2/simulacro-especifico` propone de inicio un ejercicio de cada tipo. Permite configurar el cronómetro, resolver en pantalla o en papel y transcribir al entregar. La corrección muestra el valor introducido, el esperado y el motivo por campo. Desde el resultado puedes repetir los ejercicios fallados.
+
+El simulacro completo de `#examen2/simulacro` abarca todo el temario, incluido iPerf. Permite configurar duración, cantidad, dificultad, distribución por bloques, proporción de test y escrito, puntuación, penalización y momento de la corrección. Consulta [fuentes y cobertura](docs/examen-2.md) y [pendientes de confirmación](PENDIENTES_EXAMEN_2.md).
 
 ## Ejecutar en tu ordenador
 
@@ -123,6 +127,8 @@ Añade el ejercicio a `exercises` en la práctica correspondiente con un ID disp
 
 En cada campo verificable define `label`, `answers` con las variantes equivalentes admitidas y `feedback` con el error que debe revisarse. El corrector compara valores y normaliza mayúsculas y espacios de forma predeterminada. Usa `caseSensitive: true` cuando un comando distinga mayúsculas y minúsculas. Para un ejercicio abierto, pon `fields: []` y describe en la rúbrica los elementos que el alumno debe verificar. El simulacro puntuable utiliza ejercicios con campos verificables.
 
+Los ejercicios específicos viven en `src/examen2/specific-transport.js`, `specific-services.js` y `specific-routing.js`. Usa identificadores `E2-S<tipo>-<número de tres cifras>` y conserva el ID de cada variante publicada. Incluye dificultad, fuente y campos comprobables. `tables` añade datos en forma de tablas, `capture` define una lista de paquetes y un inspector de capas originales, y `answerTables` agrupa campos por índice para completar tablas. `questionIds` enlaza preguntas auditadas del banco general.
+
 ## Modificar el temario
 
 Cada elemento de `topics` en `src/content.js` tiene identificación, título, descripción, referencia de conceptos, secciones, ejemplos, fórmulas, trampas y ejercicios resueltos. Mantén los identificadores 1–8, utilizados también en preguntas y estadísticas. Los diagramas se generan en `src/diagrams.js`; no se incorporan imágenes de documentos protegidos. La revisión de contradicciones y los supuestos de cálculo están en [la auditoría técnica](docs/quality.md).
@@ -133,13 +139,15 @@ En P3–P4, `topics` vive en los módulos de cada práctica. Usa una clave `p3-N
 
 Las indicaciones docentes se incorporan en [src/examen2/config.js](src/examen2/config.js), dentro de `exam2Config.official`. Introduce únicamente lo confirmado en `date`, `durationMinutes`, `questionCount`, `exerciseTypes`, `writtenPercent`, `weights`, `wrongPenalty`, `priorityTopics`, `teacherNotes` y `sources`. Los pesos de test y escritos son `weights.test` y `weights.written`. Para `priorityTopics`, usa los identificadores de los bloques marcados por el profesor.
 
-Mantén `status: 'provisional'` mientras esté pendiente la confirmación del formato. Cuando cambie a `confirmed`, los valores numéricos proporcionados se usan como valores iniciales del simulacro, y los bloques prioritarios pasan a tener un peso inicial mayor. Los campos sin valor siguen usando el ajuste de entrenamiento. `exerciseTypes` y `teacherNotes` muestran indicaciones al alumno. Si la pauta oficial requiere un tipo de respuesta o una corrección nuevos, revisa también `assessment.js` y `mock.js`.
+Mantén `official.status: 'provisional'` hasta confirmar el formato. `exam2Config.guidance` recoge la procedencia de las orientaciones y el aviso al estudiante. `exam2Config.specific` define la duración de entrenamiento y una lista `types` con `id`, `count`, `weight` y `priority` para cada tipo. Pon `count: 0` para retirar un tipo del sorteo y `priority: 'alta'` para destacarlo en la preparación. El orden de la lista determina el orden del simulacro. El sorteo admite hasta 100 ejercicios en total y como máximo tantas variantes de cada tipo como haya en el banco.
+
+Cuando el profesor confirme las indicaciones, actualiza `official.status`, `teacherNotes` y `sources`. Si confirma duración y composición aplicables al simulacro específico, usa `official.specific.minutes` y `official.specific.types`. Los valores pendientes pueden quedar como `null` y conservarán los ajustes de entrenamiento. `exam2Config.training` mantiene la configuración del simulacro completo y `official` puede ajustar sus valores iniciales cuando estén confirmados.
 
 ## Progreso y privacidad
 
 No hay cuentas ni servicio de seguimiento. El progreso se guarda en el almacenamiento local del navegador utilizado. Puede perderse al borrar sus datos, usar navegación privada o cambiar de dispositivo. Utiliza la exportación para conservarlo. El historial del simulacro y las respuestas se procesan en el navegador. Compartir un resultado requiere una acción expresa del usuario.
 
-La aplicación lee los registros anteriores del primer examen en `redes-progress` y conserva sus IDs de preguntas. Las actividades nuevas de P1–P2 y el progreso de P3–P4 usan espacios separados dentro de `redes-study-v2`. La exportación JSON de versión 2 contiene ambos exámenes. Una importación de versión 1 restaura el progreso clásico del primer examen y mantiene los datos de estudio activos del segundo. La importación de versión 2 valida y restaura la copia combinada.
+La aplicación lee los registros anteriores del primer examen en `redes-progress` y conserva sus IDs de preguntas. Las actividades nuevas de P1–P2 y el progreso de P3–P4 usan espacios separados dentro de `redes-study-v2`. La exportación JSON de versión 2 contiene ambos exámenes y la actividad específica. Una importación de versión 1 restaura el progreso clásico del primer examen y mantiene los datos del segundo. Una copia de versión 2 anterior a la preparación específica restaura el progreso general y conserva la actividad específica del navegador.
 
 Los PDF docentes, exámenes históricos, transcripciones, capturas reales con datos de personas y archivos privados de trabajo permanecen fuera del repositorio. No hay claves ni credenciales en la aplicación. El alojamiento de la página conserva las políticas y registros propios de su proveedor.
 
@@ -158,4 +166,4 @@ Consulta [fuentes y decisiones de calidad](docs/quality.md) para conocer las cor
 
 ## Verificación de entrega
 
-Ejecuta `npm test` y `npm run build` antes de publicar. Comprueba los enlaces antiguos, el selector, una copia de progreso de versión 1, una copia combinada y los flujos de corrección y temporización de ambos exámenes en escritorio y móvil. El [informe de validación original](docs/validation.md) corresponde a la primera entrega de P1–P2.
+Ejecuta `npm test` y `npm run build` antes de publicar. Comprueba los enlaces antiguos, el selector, las copias de progreso y los dos simulacros de P3–P4 en escritorio y móvil. El [informe de validación original](docs/validation.md) corresponde a la primera entrega de P1–P2.

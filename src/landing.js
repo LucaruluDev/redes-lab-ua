@@ -24,7 +24,7 @@ export function landing(first, second, confirmed) {
     <div class="page-head"><div><div class="eyebrow">Redes de Computadores · Universidad de Alicante</div><h1 id="selector-title">Prepara tu examen de prácticas</h1><p>Elige las prácticas que quieres estudiar y continúa desde tu progreso.</p></div></div>
     <article class="exam-choice exam-choice-main" aria-labelledby="second-choice">
       <div class="exam-choice-lead"><div><div class="eyebrow">Prácticas 3 y 4</div><h2 id="second-choice">Segundo examen</h2><p>TCP y UDP, análisis de capturas, iPerf, NAT/PAT, encaminamiento y DHCP.</p>
-        <div class="actions"><a class="btn" href="#examen2">Entrar al segundo examen <span aria-hidden="true">↗</span></a><a class="btn ghost" href="#examen2/practicos">Ejercicios escritos</a><a class="btn ghost" href="#examen2/simulacro">Simulacro</a></div>
+        <div class="actions"><a class="btn" href="#examen2/preparacion">Preparación específica <span aria-hidden="true">↗</span></a><a class="btn ghost" href="#examen2/simulacro-especifico">Simulacro específico</a><a class="btn ghost" href="#examen2">Temario completo</a></div>
         <p class="exam-choice-status"><span class="live-dot"></span>${confirmed ? 'Formato oficial confirmado' : 'Formato oficial pendiente de confirmación'}</p></div>
         ${transportArt()}
       </div>

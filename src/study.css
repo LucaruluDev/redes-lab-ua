@@ -89,6 +89,41 @@
 .e2-diagram-label { font-weight: 700; }
 .e2-diagram-detail { fill: var(--muted); }
 
+.specific-banner { background: linear-gradient(110deg, color-mix(in srgb, var(--panel) 85%, var(--cyan)), var(--panel)); }
+.specific-guidance { margin: 12px 0 18px; padding: 10px 14px; border-left: 2px solid var(--cyan); color: var(--text); background: var(--panel2); font-size: .85rem; }
+.specific-banner .specific-guidance { margin-bottom: 0; }
+.specific-toolbar { margin: 18px 0 23px; }
+.specific-format h2 { margin: 8px 0 12px; }
+.specific-format .progress + p { margin: 8px 0 0; }
+.specific-exercise-list { margin-top: 16px; padding: 0; list-style: none; }
+.specific-exercise-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px 0; border-top: 1px solid var(--line); }
+.specific-exercise-list li > a { flex: 1 1 230px; }
+.specific-composition { list-style: none; padding: 0; margin: 0; }
+.specific-composition li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .89rem; }
+.specific-composition strong { flex: none; }
+.specific-history { margin-top: 20px; }
+.specific-page table caption { background: var(--panel2); padding: 8px 13px; font-size: .81rem; font-weight: 700; text-align: left; }
+.specific-page td input { min-width: 122px; }
+.specific-ok { color: var(--good); }
+.specific-error { color: var(--bad); }
+.specific-correction td, .specific-correction th { white-space: normal; }
+.specific-correction tbody th { min-width: 9rem; }
+.specific-correction td:last-child { min-width: 15rem; }
+.specific-correction td { overflow-wrap: anywhere; }
+.specific-paper-prompts { padding-inline-start: 24px; color: var(--muted); }
+.specific-capture { margin: 18px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px; }
+.specific-capture figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; color: var(--text); font-weight: 700; }
+.specific-capture .table-scroll { margin: 12px 0; }
+.specific-capture td, .specific-layers dl { font-family: ui-monospace, 'Cascadia Code', monospace; }
+.specific-layers details { border: 1px solid var(--line); margin: 5px 0 0; border-radius: 7px; }
+.specific-layers summary { cursor: pointer; color: var(--text); background: var(--panel2); border-radius: 6px; padding: 7px 10px; font-weight: 600; }
+.specific-layers dl { margin: 0; padding: 7px 10px; font-size: .82rem; }
+.specific-layers dl > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 3px 0; }
+.specific-layers dd { margin: 0; color: var(--cyan); overflow-wrap: anywhere; }
+.specific-layers dt { overflow-wrap: anywhere; }
+.specific-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.specific-page .exam-item h2 { font-size: 1.26rem; margin-bottom: 12px; }
+
 @media (max-width: 960px) {
   .exam-choice-stats { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .exam-choice-stats div { border-bottom: 1px solid var(--line); }

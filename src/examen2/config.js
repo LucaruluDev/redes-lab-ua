@@ -11,6 +11,22 @@ export const exam2Config = {
     priorityTopics: [],
     teacherNotes: [],
     sources: ['Evaluación 2026–2027, p. 2 (dos exámenes de laboratorio y reparto de la nota de prácticas).'],
+    specific: { minutes: null, types: null },
+  },
+  guidance: {
+    source: 'Orientaciones transmitidas por un estudiante de otro grupo de prácticas, diciembre de 2026.',
+    notice: 'Prioridades basadas en las orientaciones de otro grupo. Pendientes de confirmación por el profesor de nuestro grupo.',
+  },
+  specific: {
+    minutes: 45,
+    types: [
+      { id: 'syn-mss', count: 1, weight: 1, priority: 'normal' },
+      { id: 'udp-ip', count: 1, weight: 1, priority: 'normal' },
+      { id: 'tcp-ack', count: 1, weight: 1, priority: 'alta' },
+      { id: 'nat-pat', count: 1, weight: 1, priority: 'normal' },
+      { id: 'dhcp', count: 1, weight: 1, priority: 'normal' },
+      { id: 'rutas', count: 1, weight: 1, priority: 'alta' },
+    ],
   },
   training: {
     minutes: 40,
@@ -26,6 +42,13 @@ export const exam2Config = {
 };
 
 export const provisionalNotice = 'Simulacro de entrenamiento. Formato oficial del segundo examen pendiente de confirmación.';
+
+export function specificDefaults({ official, specific } = exam2Config) {
+  return {
+    minutes: official.status === 'confirmed' ? official.specific?.minutes ?? specific.minutes : specific.minutes,
+    types: official.status === 'confirmed' ? official.specific?.types ?? specific.types : specific.types,
+  };
+}
 
 export function examDefaults({ official, training } = exam2Config) {
   if (official.status !== 'confirmed') return { ...training };

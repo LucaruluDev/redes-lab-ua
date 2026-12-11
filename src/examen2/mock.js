@@ -67,7 +67,7 @@ const select = (name, label, value, entries) => `<div><label for="mock-${name}">
 function settingsView() {
   const defaults = examDefaults();
   const priorities = exam2Config.official.priorityTopics;
-  root.innerHTML = title('Segundo examen · Prácticas 3 y 4', 'Simulacro', 'Elige una combinación de preguntas y ejercicios escritos con campos verificables.') + examNotice() + `
+  root.innerHTML = title('Segundo examen · Prácticas 3 y 4', 'Simulacro completo del temario P3–P4', 'Combina preguntas y ejercicios escritos de todo el temario, incluido iPerf.', `<a class="btn secondary" href="${path('simulacro-especifico')}">Simulacro específico</a>`) + examNotice() + `
     <form class="card" data-mock="configure">
       <h2>Configurar un intento</h2>
       <div class="fields">
