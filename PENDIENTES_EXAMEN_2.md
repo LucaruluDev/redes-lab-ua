@@ -1,10 +1,17 @@
-# Pendientes de confirmación del segundo examen
+# Segundo examen de prácticas · REDES LAB 2.3
 
-- Fecha, hora, lugar o turno, y duración oficial.
-- Número total de preguntas y reparto entre test, problemas escritos y otras actividades.
-- Tipos de ejercicios previstos y modo de entrega de cada uno.
-- Cuáles de los seis tipos indicados por el otro grupo se aplican al nuestro y cuántos ejercicios o subapartados habrá de cada tipo.
-- Puntuación por apartado o pregunta, criterios de crédito parcial, tratamiento de respuestas en blanco y penalización por errores.
-- Bloques prioritarios, contenidos excluidos y relevancia de los contenidos complementarios de las sesiones.
-- Herramientas, materiales y formatos admitidos durante la prueba, incluidas capturas, calculadora, papel y software.
-- Instrucciones de realización o corrección del profesorado y su referencia oficial.
+## Confirmado por el profesor
+
+La prueba dura 45 minutos. Las respuestas incorrectas no restan. Se trataron preguntas tipo test, capturas de Wireshark, cálculos de cabeceras, MSS, segmentación TCP y fragmentación IPv4. En encaminamiento lo habitual es completar campos de una tabla parcialmente rellena.
+
+Los ejemplos sobre TCP, UDP, NAT/PAT y DHCP orientan el repaso. El profesor no garantizó que cada ejemplo vaya a aparecer ni descartó iPerf.
+
+## Pendiente de confirmación
+
+- Número de preguntas y apartados, reparto por tema y proporción de test y ejercicios.
+- Puntos y criterios por apartado, crédito parcial y tratamiento de respuestas en blanco.
+- Temas excluidos, instrucciones de entrega, materiales permitidos, aula y turno.
+
+## Decisiones de entrenamiento
+
+El simulacro específico propone seis preguntas tipo test de un punto y siete ejercicios de dos puntos. Cada campo correcto aporta la misma fracción del valor de su ejercicio. La duración inicial de 45 minutos puede ajustarse para estudiar. El simulacro completo conserva iPerf.

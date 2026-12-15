@@ -42,7 +42,13 @@ Los ejercicios escritos incluyen reconstrucción de conversaciones y paquetes, l
 - **Explícito en P3–P4.** Los contenidos y actividades de la tabla son el alcance del entrenamiento. La explicación progresiva desarrolla los conceptos que se usan en cada enunciado.
 - **Complementario.** Los comandos de consulta de rutas por sistema y las distinciones entre nombres docentes y técnicos ayudan a leer resultados. Multicast y flujos paralelos aparecen en las presentaciones de P3. Las actividades de UDP de §5.2 e Iperf de §5.3 se centran en los experimentos que constan en el enunciado.
 - **Técnica adicional.** Los temporizadores predeterminados T1/T2 de DHCP, /31 como alternativa a /30 y las expectativas dependientes de implementación se explican con etiqueta técnica. La denominación «global» de NAT describe el lado de observación.
-- **Pendiente de confirmación.** Las prioridades, exclusiones y formatos concretos de evaluación se recogerán cuando estén documentados. [Confirmaciones pendientes](../PENDIENTES_EXAMEN_2.md)
+## Repaso de clase de la versión 2.3
+
+La explicación oral del profesor confirma 45 minutos sin penalización por errores. Se han añadido 20 preguntas tipo test, cuatro cálculos de MSS y segmentación, cuatro ejercicios de UDP, seis capturas TCP y seis tablas parciales de encaminamiento. La tabla anterior contabiliza el banco general. Las nuevas actividades tienen identificadores propios y conservan el historial de las 60 anteriores.
+
+El apartado de repaso distingue el criterio de clase del funcionamiento del protocolo. Se diferencia el desplazamiento en bytes del valor codificado en unidades de ocho, el MSS anunciado del límite efectivo y la posibilidad de emitir un SYN de la de establecer una conexión. También se identifica cada conexión TCP por ambos extremos y se revisa el tratamiento de la difusión. [RFC 791 §3.1](https://www.rfc-editor.org/rfc/rfc791.html#section-3.1), [RFC 1191](https://www.rfc-editor.org/rfc/rfc1191.html), [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html), [RFC 5382 §4.1](https://www.rfc-editor.org/rfc/rfc5382.html#section-4.1), [RFC 826](https://www.rfc-editor.org/rfc/rfc826.html) y [RFC 1122](https://www.rfc-editor.org/rfc/rfc1122.html).
+
+[Confirmaciones pendientes](../PENDIENTES_EXAMEN_2.md)
 
 ## Precisiones aplicadas al contenido
 

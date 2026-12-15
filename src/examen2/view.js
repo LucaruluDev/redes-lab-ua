@@ -6,7 +6,7 @@ import { academicReference, correctQuestion, diagram, esc, fieldsFor, list, para
 import { mountMock } from './mock.js';
 import { labCount, mountLabs } from './labs.js';
 import { relatedQuestions, specificByType } from './specific-data.js';
-import { mountPreparation, showSpecificCheat } from './specific-view.js';
+import { mountPreparation, showSpecificCheat, showTeacherGuide } from './specific-view.js';
 import { guidanceNote, mountSpecificMock } from './specific-mock.js';
 
 const label = 'Segundo examen · Prácticas 3 y 4';
@@ -98,7 +98,7 @@ function overview(page, progress) {
   const counts = progressCounts(progress);
   page.innerHTML = title(label, 'Preparar el segundo examen', 'Estudia transporte, traducción de direcciones, encaminamiento y configuración automática. Practica por escrito desde el primer bloque.') + `
     <section class="e2-study-banner specific-banner"><div><h2>Preparación específica · P3 y P4</h2><p>Practica respuestas TCP, cabeceras UDP, cálculo de ACK, tablas NAT, capturas DHCP y encaminamiento.</p>
-    <div class="actions">${link('Preparar los formatos', 'preparacion')}${link('Simulacro específico del examen', 'simulacro-especifico', '', 'secondary')}</div>
+    <div class="actions">${link('Lo que ha explicado el profesor', 'profesor')}${link('Preparar los formatos', 'preparacion', '', 'secondary')}${link('Simulacro específico del examen', 'simulacro-especifico', '', 'secondary')}</div>
     ${guidanceNote()}</div></section>
     ${metrics([[topics.length,'Bloques'],[questions.length,'Preguntas'],[exercises.length,'Ejercicios escritos'],[labCount,'Laboratorios'],[flashcards.length,'Flashcards'],[counts.answered,'Preguntas practicadas'],[exercises.filter(exercise => progress.completed.includes(assessmentKey(exercise.id))).length,'Ejercicios completados'],[counts.rate,'Acierto personal']])}
     <div class="section-title"><h2>Temario del examen</h2><a href="${path('fuentes')}">Fuentes y cobertura →</a></div>
@@ -242,7 +242,7 @@ function sources(page, progress) {
       <p>Los ejemplos, diagramas, enunciados y capturas didácticas son originales. Los PDF y presentaciones docentes permanecen privados.</p>
       <h2>Referencias por bloque</h2><dl class="academic-index">${topics.map(topic => `<div><dt>${esc(topic.title)}</dt><dd>${esc(topic.source)}</dd></div>`).join('')}</dl>
       <h2>Referencias técnicas</h2><div class="rounded-list">${technicalSources.map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(name)} ↗</a>`).join('')}</div>
-      <p>Consulta los conocimientos previos y las explicaciones complementarias de cada bloque. Las prioridades definitivas están pendientes de confirmación por el profesor.</p>
+      <p>Consulta los conocimientos previos y las explicaciones complementarias de cada bloque. El profesor confirmó 45 minutos sin penalización por errores. El reparto de preguntas y puntos sigue abierto. La explicación original permanece privada.</p>
     </details>`;
 }
 
@@ -270,8 +270,9 @@ export function mountSecond(element, route, id, progress, save, manageData) {
   const page = document.createElement('div');
   page.className = 'e2-page';
   element.append(page);
-  if (['preparacion', 'simulacro-especifico', 'chuleta-especifica'].includes(route)) {
+  if (['preparacion', 'simulacro-especifico', 'chuleta-especifica', 'profesor'].includes(route)) {
     page.classList.add('specific-page');
+    if (route === 'profesor') return showTeacherGuide(page, progress.specific);
     if (route === 'preparacion') return mountPreparation(page, id, progress.specific, () => save('specific'));
     if (route === 'simulacro-especifico') return mountSpecificMock(page, id);
     return showSpecificCheat(page);

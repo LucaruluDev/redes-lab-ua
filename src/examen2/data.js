@@ -15,6 +15,10 @@ export const courseSources = [
 ];
 
 export const technicalSources = [
+  ['RFC 791 · IPv4 y fragmentación', 'https://www.rfc-editor.org/rfc/rfc791.html'],
+  ['RFC 5382 · NAT para TCP', 'https://www.rfc-editor.org/rfc/rfc5382.html'],
+  ['RFC 826 · ARP', 'https://www.rfc-editor.org/rfc/rfc826.html'],
+  ['RFC 1122 · Requisitos de hosts', 'https://www.rfc-editor.org/rfc/rfc1122.html'],
   ['RFC 9293 · TCP', 'https://www.rfc-editor.org/rfc/rfc9293.html'],
   ['RFC 768 · UDP', 'https://www.rfc-editor.org/rfc/rfc768.html'],
   ['RFC 1191 · PMTUD IPv4', 'https://www.rfc-editor.org/rfc/rfc1191.html'],

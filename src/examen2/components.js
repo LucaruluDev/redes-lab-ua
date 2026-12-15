@@ -1,3 +1,5 @@
+import { contrasts } from './teacher-guide.js';
+
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, match => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[match]));
 export const paragraphs = value => esc(Array.isArray(value) ? value.join('\n') : value).replace(/\n/g, '<br>');
 export const path = (page = '', id = '') => `#examen2${page ? `/${page}` : ''}${id ? `/${id}` : ''}`;
@@ -52,29 +54,46 @@ export function scenario(exercise) {
     <figcaption>${esc(capture.title)} <span class="pill">Captura didáctica simulada</span></figcaption>
     ${dataTable({ title: 'Lista de paquetes', headers: capture.columns, rows: capture.rows })}
     <div class="specific-layers">${capture.layers.map(layer => `<details open><summary>${esc(layer.title)}</summary>
-      <dl>${layer.fields.map(([label, value]) => `<div ${/sequence|acknowledg|segment len|header length|total length|flags|client ip|your ip|message type|requested ip|server identifier/i.test(label) ? 'class="capture-key"' : ''}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>`).join('')}</div>
+      <dl>${layer.fields.map(([label, value]) => `<div ${/window|data offset|sequence|acknowledg|segment len|header length|total length|flags|client ip|your ip|message type|requested ip|server identifier/i.test(label) ? 'class="capture-key"' : ''}><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>`).join('')}</div>
   </figure>` : ''}`;
+}
+
+export function compareCriteria(keys = []) {
+  return keys.map(key => {
+    const [lesson, technical, references] = contrasts[key];
+    return `<section class="criteria"><h4>Criterio explicado en clase</h4><p>${esc(lesson)}</p>
+      <h4>Funcionamiento técnicamente correcto</h4><p>${esc(technical)}</p>
+      <div class="actions">${references.map(n => `<a href="https://www.rfc-editor.org/rfc/rfc${n}.html" target="_blank" rel="noopener noreferrer">RFC ${n} ↗</a>`).join('')}</div></section>`;
+  }).join('');
 }
 
 export function solution(exercise) {
   return `<div class="e2-response"><h3>Solución y criterios</h3><p>${paragraphs(exercise.solution)}</p>
-    ${exercise.fields.length ? `<dl>${exercise.fields.map(field => `<dt>${esc(field.label)}</dt><dd><strong>${esc(field.answers[0])}</strong> · ${esc(field.feedback)}</dd>`).join('')}</dl>` : ''}
-    ${exercise.rubric?.length ? list(exercise.rubric) : ''}</div>`;
+    ${exercise.choices ? `<p><strong>${esc(exercise.fields[0].answers[0])}</strong></p>` : exercise.fields.length ? `<dl>${exercise.fields.map(field => `<dt>${esc(field.label)}</dt><dd><strong>${esc(field.answers[0])}</strong> · ${esc(field.feedback)}</dd>`).join('')}</dl>` : ''}
+    ${exercise.rubric?.length ? list(exercise.rubric) : ''}${compareCriteria(exercise.notes)}</div>`;
 }
 
 export function fieldsFor(item, group, answers = [], disabled = false, paper = false) {
+  if (item.choices) {
+    if (paper) return `<ol type="A" class="specific-paper-prompts">${item.choices.map(option => `<li>${esc(option)}</li>`).join('')}</ol>`;
+    return `<fieldset class="specific-options" data-field="0" ${disabled ? 'disabled' : ''}><legend>Elige una respuesta</legend>
+      ${item.choices.map((option, i) => `<label><input type="radio" name="${group}-0" value="${esc(option)}" ${answers?.[0] === option ? 'checked' : ''}><span>${'ABCD'[i]}. ${esc(option)}</span></label>`).join('')}
+      <label class="muted"><input type="radio" name="${group}-0" value="" ${!answers?.[0] ? 'checked' : ''}>En blanco</label></fieldset>`;
+  }
   const fieldInput = index => `<input id="${group}-${index}" name="${group}-${index}" data-field="${index}" value="${esc(answers?.[index])}" maxlength="500" autocomplete="off" ${disabled ? 'disabled' : ''}>`;
   const grouped = new Set();
-  const tables = (item.answerTables ?? []).map(table => `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(table.title)}"><table>
+  const tables = (item.answerTables ?? []).map(table => `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(table.title)}"><table class="${item.pool === 'fragment' || item.pool === 'partial' ? 'mobile-answers' : ''}">
     <caption>${esc(table.title)}</caption><thead><tr>${table.headers.map(header => `<th scope="col">${esc(header)}</th>`).join('')}</tr></thead>
-    <tbody>${table.rows.map(row => `<tr>${row.map(index => {
+    <tbody>${table.rows.map((row, r) => `<tr>${row.map((index, c) => {
+      if (typeof index === 'string') return `<td class="given-cell" data-label="Fila ${r + 1} · ${esc(table.headers[c])}">${esc(index)}</td>`;
       grouped.add(index);
-      return `<td>${paper ? '<span aria-label="Casilla para resolver en papel">____</span>' : `<label class="specific-visually-hidden" for="${group}-${index}">${esc(item.fields[index].label)}</label>${fieldInput(index)}`}</td>`;
+      return `<td data-label="${esc(item.fields[index].label)}">${paper ? '<span aria-label="Casilla para resolver en papel">____</span>' : `<label class="specific-visually-hidden" for="${group}-${index}">${esc(item.fields[index].label)}</label>${fieldInput(index)}`}</td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
   const individual = item.fields.flatMap((field, index) => grouped.has(index) ? [] : [{ field, index }]);
-  return `${tables}${paper
+  const otherFields = paper
     ? (individual.length ? `<ol class="specific-paper-prompts">${individual.map(({ field }) => `<li>${esc(field.label)}</li>`).join('')}</ol>` : '')
-    : (individual.length ? `<div class="fields two">${individual.map(({ field, index }) => `<div><label for="${group}-${index}">${esc(field.label)}</label>${fieldInput(index)}</div>`).join('')}</div>` : '')}`;
+    : (individual.length ? `<div class="fields two">${individual.map(({ field, index }) => `<div><label for="${group}-${index}">${esc(field.label)}</label>${fieldInput(index)}</div>`).join('')}</div>` : '');
+  return item.pool === 'fragment' ? otherFields + tables : tables + otherFields;
 }
 
 export function correctQuestion(question, given, studyLink = true) {

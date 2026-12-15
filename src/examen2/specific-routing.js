@@ -286,3 +286,92 @@ export const specificRouting = [{
   questionIds: [29, 31, 32, 34, 35, 38, 39, 41, 42, 43, 45, 46, 47, 48, 49, 50, 52, 53, 56].map(number => `E2-P4-${String(number).padStart(3, '0')}`),
   exercises,
 }];
+function topology(links) {
+  return {
+    diagram: { title: 'Topología por enlaces', type: 'header', items: links.map(link => ({
+      label: link.name, detail: link.interfaces.map(port => port.router + '/' + port.port).join(' ↔ '),
+    })) },
+    context: {
+      headers: ['Red o enlace','Router','Interfaz','IP de interfaz','Prefijo'],
+      rows: links.flatMap(link => link.interfaces.map(port => [link.name,port.router,port.port,port.address,'/' + link.prefix.split('/')[1]])),
+    },
+  };
+}
+
+// El ejemplo de P4S2 separa destino, máscara y puerta. La interfaz se pide fuera de la tabla.
+function partialRoute(number, block, lanA, lanB, base, router) {
+  const links = [lan(block, ['A','R1',...lanA]), lan(block, ['B','R2',...lanB]), pointToPoint(block, ['R1','R2',base])];
+  const local = router === 'R1' ? 0 : 1;
+  const remote = links[1 - local];
+  const other = remote.interfaces[0].router;
+  const [direct, ppp, target] = routeRows(router, links, block, [[remote.prefix.slice(block.length + 1), other]]);
+  const mask = row => numberToIp(2 ** 32 - 2 ** (32 - Number(row.prefix.split('/')[1])));
+  const network = row => row.prefix.split('/')[0];
+  const length = target.prefix.split('/')[1];
+  const rows = [
+    [0, mask(direct), direct.gateway],
+    [network(ppp), mask(ppp), ppp.gateway],
+    [network(target), 1, 2],
+  ];
+  return {
+    id: 'E2-S6-' + number, topic: 'p4-2', pool: 'partial', difficulty: length === '24' ? 'facil' : 'media',
+    title: `Tabla de ${router} · Hacia ${remote.host}`,
+    prompt: `Completa solo los huecos de ${router} para alcanzar las dos LAN. La primera fila es la LAN local y la última corresponde a ${remote.name}. No uses resúmenes ni /0. En las filas directas figura la IP propia. Escribe la máscara en decimal o como /prefijo. Después indica el nombre de la interfaz local de salida hacia ${remote.host}.`,
+    ...topology(links),
+    answerTables: [{ title: 'Tabla de ' + router, headers: ['Destino','Máscara','Puerta de enlace'], rows }],
+    fields: [
+      { label: 'Fila 1 · Red destino', answers: [network(direct)], feedback: `Aplica ${mask(direct)} a ${direct.gateway} para obtener la red de la LAN.` },
+      { label: 'Fila 3 · Máscara', answers: [mask(target), '/' + length, length], feedback: `Usa el prefijo /${length} de ${remote.name}, no el del enlace PPP.` },
+      gatewayField('Fila 3 · Puerta de enlace', target),
+      { label: `Interfaz de salida de ${router} hacia ${remote.host}`, answers: [target.port], feedback: `Para llegar al vecino ${other}, usa el extremo local del enlace PPP.` },
+    ],
+    hint: 'Obtén la red local con la máscara. Localiza después los dos extremos del enlace entre routers.',
+    solution: `1. La interfaz ${direct.port} pertenece a ${direct.prefix}. El enlace PPP es ${ppp.prefix}.\n2. La LAN remota ${target.prefix} lleva la máscara ${mask(target)}.\n3. Usa la IP de ${other} en PPP, ${target.gateway}, y la interfaz local ${target.port}. La vuelta exige en ${other} una ruta hacia ${direct.prefix} por ${ppp.gateway}.`,
+    source,
+  };
+}
+
+function transitRoute(number, block, left, right, destinationLeft) {
+  const links = [
+    lan(block, ['A','R1',left,25,128]), lan(block, ['B','R2',7]), lan(block, ['C','R3',right,26,64]),
+    pointToPoint(block, ['R1','R2',8]), pointToPoint(block, ['R2','R3',12]),
+  ];
+  const routes = routeRows('R2', links, block, [[left + '.128/25','R1'],[right + '.64/26','R3']]);
+  const [direct, west, east, a, c] = routes;
+  const target = destinationLeft ? a : c;
+  const destination = links[destinationLeft ? 0 : 2].host;
+  const net = route => route.prefix.split('/')[0];
+  return {
+    id: 'E2-S6-' + number, topic: 'p4-2', pool: 'partial', difficulty: 'dificil',
+    title: 'R2 entre dos vecinos · Destino ' + destination,
+    prompt: `En la cadena R1 → R2 → R3, completa solo los huecos de R2. Las tres primeras filas son directas, con IP propia. Las dos últimas corresponden a las LAN A y C, en ese orden. No uses /0 ni resúmenes. Indica después por qué interfaz local sale un paquete dirigido a ${destination}. Se acepta máscara decimal o /prefijo.`,
+    ...topology(links),
+    answerTables: [{ title: 'Tabla de R2', headers: ['Destino','Máscara','Puerta de enlace'], rows: [
+      [net(direct),'255.255.255.0',direct.gateway],
+      [0,'255.255.255.252',west.gateway],
+      [net(east),'255.255.255.252',east.gateway],
+      [net(a),1,2],
+      [3,'255.255.255.192',4],
+    ] }],
+    fields: [
+      { label: 'Fila 2 · Destino', answers: [net(west)], feedback: 'El /30 que incluye .9 y .10 comienza en .8.' },
+      { label: 'Fila 4 · Máscara', answers: ['255.255.255.128','/25','25'], feedback: 'La LAN A se conecta a R1 con prefijo /25.' },
+      gatewayField('Fila 4 · Puerta de enlace', a),
+      { label: 'Fila 5 · Destino', answers: [net(c)], feedback: 'La IPv4 de R3 en C pertenece al bloque /26 que empieza en .64.' },
+      gatewayField('Fila 5 · Puerta de enlace', c),
+      { label: 'Interfaz de R2 hacia ' + destination, answers: [target.port], feedback: 'El destino pertenece a ' + target.prefix + '. Elige el puerto local hacia ' + target.neighbor + '.' },
+    ],
+    hint: 'Marca cada extremo de los dos /30. Usa la IP del vecino para la puerta remota y el nombre del puerto de R2 para la salida.',
+    solution: `Los dos enlaces son ${west.prefix} y ${east.prefix}. Para la LAN A (${a.prefix}) se sale por ${a.port} hacia R1, puerta ${a.gateway}. Para C (${c.prefix}) se sale por ${c.port} hacia R3, puerta ${c.gateway}.\n${destination} pertenece a ${target.prefix}. R2 usa ${target.port}.`,
+    source,
+  };
+}
+
+export const partialRoutes = [
+  partialRoute(101, '10.61', [4,24], [7,24], 0, 'R1'),
+  partialRoute(102, '10.62', [5,25,128], [9,26,64], 12, 'R2'),
+  partialRoute(103, '10.63', [8,26,192], [6,27,96], 40, 'R1'),
+  partialRoute(104, '10.64', [2,26,64], [4,27,160], 104, 'R2'),
+  transitRoute(105, '10.65', 14, 18, true),
+  transitRoute(106, '10.66', 21, 33, false),
+];

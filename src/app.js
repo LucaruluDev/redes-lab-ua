@@ -102,7 +102,7 @@ const firstLinks = [
   ['stats', 'Estadísticas', 'stats'], ['falladas', 'Preguntas falladas', 'test'], ['traps', 'Trampas del profesor', 'trap'],
 ];
 const secondLinks = [
-  ['', 'Inicio', 'home'], ['preparacion', 'Preparación específica', 'book'], ['simulacro-especifico', 'Simulacro específico', 'exam'],
+  ['', 'Inicio', 'home'], ['preparacion', 'Preparación específica', 'book'], ['profesor', 'Repaso de clase', 'book'], ['simulacro-especifico', 'Simulacro específico', 'exam'],
   ['chuleta-especifica', 'Chuleta específica', 'cheat'], ['temario', 'Temario', 'book'], ['entrenamiento', 'Entrenamiento', 'test'],
   ['practicos', 'Ejercicios prácticos', 'lab'], ['simulacro', 'Simulacro completo', 'exam'], ['labs', 'Laboratorios', 'lab'],
   ['flashcards', 'Flashcards', 'cards'], ['chuleta', 'Chuleta completa', 'cheat'], ['estadisticas', 'Estadísticas', 'stats'],

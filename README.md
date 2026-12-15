@@ -42,9 +42,9 @@ La portada del primer examen está en `#examen1`. Los enlaces anteriores como `#
 - Cuatro laboratorios de TCP y MTU del camino, encaminamiento estático, NAT/PAT y Wireshark simulado con trazas TCP, UDP y DHCPv4.
 - 67 flashcards, chuleta móvil, estadísticas e historial de simulacros del segundo examen.
 
-En `#examen2/preparacion` hay seis formatos de preparación específica, 60 ejercicios escritos nuevos y 90 referencias a preguntas del banco auditado. La chuleta de esos formatos está en `#examen2/chuleta-especifica`. Las prioridades siguen orientaciones de otro grupo y están pendientes de confirmación por el profesor del nuestro.
+En `#examen2/profesor` se reúnen los ejemplos de clase, sus variantes y las precisiones técnicas. La preparación específica en `#examen2/preparacion` incluye 80 ejercicios escritos, 20 preguntas tipo test y 90 referencias a preguntas del banco auditado. La chuleta específica está en `#examen2/chuleta-especifica`.
 
-El simulacro específico de `#examen2/simulacro-especifico` propone de inicio un ejercicio de cada tipo. Permite configurar el cronómetro, resolver en pantalla o en papel y transcribir al entregar. La corrección muestra el valor introducido, el esperado y el motivo por campo. Desde el resultado puedes repetir los ejercicios fallados.
+El simulacro específico de `#examen2/simulacro-especifico` propone seis preguntas de test y siete ejercicios. Se asigna un punto a cada test y dos a cada ejercicio, con crédito proporcional por campo. Estas cantidades y pesos son de entrenamiento. El profesor confirmó 45 minutos y cero penalización por errores. Permite configurar el cronómetro, resolver en pantalla o en papel y transcribir al entregar. La corrección muestra el valor introducido, el esperado y el motivo por campo. Desde el resultado puedes repetir los ejercicios fallados.
 
 El simulacro completo de `#examen2/simulacro` abarca todo el temario, incluido iPerf. Permite configurar duración, cantidad, dificultad, distribución por bloques, proporción de test y escrito, puntuación, penalización y momento de la corrección. Consulta [fuentes y cobertura](docs/examen-2.md) y [pendientes de confirmación](PENDIENTES_EXAMEN_2.md).
 
@@ -139,7 +139,7 @@ En P3–P4, `topics` vive en los módulos de cada práctica. Usa una clave `p3-N
 
 Las indicaciones docentes se incorporan en [src/examen2/config.js](src/examen2/config.js), dentro de `exam2Config.official`. Introduce únicamente lo confirmado en `date`, `durationMinutes`, `questionCount`, `exerciseTypes`, `writtenPercent`, `weights`, `wrongPenalty`, `priorityTopics`, `teacherNotes` y `sources`. Los pesos de test y escritos son `weights.test` y `weights.written`. Para `priorityTopics`, usa los identificadores de los bloques marcados por el profesor.
 
-Mantén `official.status: 'provisional'` hasta confirmar el formato. `exam2Config.guidance` recoge la procedencia de las orientaciones y el aviso al estudiante. `exam2Config.specific` define la duración de entrenamiento y una lista `types` con `id`, `count`, `weight` y `priority` para cada tipo. Pon `count: 0` para retirar un tipo del sorteo y `priority: 'alta'` para destacarlo en la preparación. El orden de la lista determina el orden del simulacro. El sorteo admite hasta 100 ejercicios en total y como máximo tantas variantes de cada tipo como haya en el banco.
+El estado `partial` permite aplicar los datos confirmados sin dar por cerrado el formato. Las preguntas nuevas viven en `teacher-tests.js`, los cálculos en `teacher-exercises.js` y las tablas parciales en `specific-routing.js`. Los ejemplos y los criterios se mantienen en `teacher-guide.js`. `exam2Config.guidance` recoge la procedencia de las orientaciones y el aviso al estudiante. `exam2Config.specific` define la duración de entrenamiento y una lista `types` con `id`, `pool`, `count`, `weight` y `priority` para cada grupo. `pool` delimita variantes dentro del bloque y `legacy` elige las anteriores a la 2.3. Pon `count: 0` para retirar un tipo del sorteo y `priority: 'alta'` para destacarlo en la preparación. El orden de la lista determina el orden del simulacro. El sorteo admite hasta 100 ejercicios en total y como máximo tantas variantes de cada tipo como haya en el banco.
 
 Cuando el profesor confirme las indicaciones, actualiza `official.status`, `teacherNotes` y `sources`. Si confirma duración y composición aplicables al simulacro específico, usa `official.specific.minutes` y `official.specific.types`. Los valores pendientes pueden quedar como `null` y conservarán los ajustes de entrenamiento. `exam2Config.training` mantiene la configuración del simulacro completo y `official` puede ajustar sus valores iniciales cuando estén confirmados.
 
@@ -154,7 +154,7 @@ Los PDF docentes, exámenes históricos, transcripciones, capturas reales con da
 ## Reglas y límites del entrenamiento
 
 - Los 45 minutos son un valor inicial configurable de entrenamiento: la evaluación aportada no fija esa duración para P1–P2 ni su reparto interno de puntos.
-- Los ajustes iniciales del segundo examen también son configurables y pertenecen al simulacro de entrenamiento. Los porcentajes de la evaluación del curso corresponden a la nota de laboratorio.
+- En P3–P4 se pueden ajustar los tiempos para entrenar. El simulacro completo mantiene todos los bloques, incluido iPerf. Los porcentajes de la evaluación del curso corresponden a la nota de laboratorio.
 - Las capturas y escenarios son didácticos y simulados; no capturan tráfico real ni envían paquetes de red.
 - El laboratorio reconoce un subconjunto explícito de filtros de visualización de Wireshark. Una expresión no implementada devuelve un error explicativo.
 - La fragmentación mantiene constante la longitud de cabecera escogida, sin interpretar opciones IPv4 ni refragmentar fragmentos previos.

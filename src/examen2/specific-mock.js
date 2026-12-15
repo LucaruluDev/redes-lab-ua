@@ -2,7 +2,7 @@ import { remainingSeconds } from '../progress.js';
 import { checkFields } from './assessment.js';
 import { exam2Config, specificDefaults } from './config.js';
 import { examNotice } from './mock.js';
-import { esc, fieldFeedback, fieldsFor, paragraphs, path, scenario, title } from './components.js';
+import { compareCriteria, esc, fieldFeedback, fieldsFor, paragraphs, path, scenario, title } from './components.js';
 import { failedSlots, gradeSpecific, maxSpecificItems, recordSpecific, selectSpecific } from './specific-assessment.js';
 import { specificByType, specificExercises, specificTitle } from './specific-data.js';
 
@@ -56,18 +56,19 @@ function settingsView() {
   const { minutes, types } = specificDefaults();
   const composition = types.filter(type => type.count > 0);
   const total = composition.reduce((sum, type) => sum + type.count, 0);
+  const tests = composition.filter(type => type.pool === 'test').reduce((n, type) => n + type.count, 0);
   const history = repository.getProgress().exams;
   root.innerHTML = title(label, heading, 'Resuelve los formatos priorizados con tiempo limitado y consulta la corrección al finalizar.') + guidanceNote() + `
     <div class="grid two specific-setup"><form class="card" data-specific-mock="configure"><h2>Preparar intento</h2>
-      <p>${total} ejercicios escritos. Cada intento elige variantes del banco.</p>
-      <div class="fields two"><div><label for="specific-duration">Duración de entrenamiento (minutos)</label>
+      <p>${tests} preguntas tipo test y ${total - tests} ejercicios. Cada acierto suma. En los ejercicios, los puntos se reparten por igual entre los campos.</p>
+      <div class="fields two"><div><label for="specific-duration">Minutos de práctica (examen real de 45 min)</label>
         <input id="specific-duration" name="minutes" type="number" min="1" max="180" value="${esc(minutes)}" required></div></div>
       <label class="check-label"><input type="checkbox" name="paper"> Resolver en papel y transcribir al entregar</label>
       <p class="small muted">Durante el intento tienes el enunciado, los datos y las casillas. La corrección y las ayudas quedan para después.</p>
       <div class="actions"><button class="btn" type="submit">Empezar simulacro específico</button>
       <a class="btn secondary" href="${path('simulacro')}">Simulacro completo del temario P3–P4</a></div>
       <p id="specific-mock-error" class="error" role="alert"></p></form>
-    <section class="card"><h2>Composición de entrenamiento</h2><ul class="specific-composition">${composition.map(type => `<li><span>${esc(specificTitle(type.id))}</span><strong>${type.count} · ${points(type.weight)} pt${type.weight === 1 ? '' : 's'} c/u</strong></li>`).join('')}</ul></section></div>
+    <section class="card"><h2>Composición de entrenamiento</h2><ul class="specific-composition">${composition.map(type => `<li><span>${esc(type.label ?? specificTitle(type.id))}</span><strong>${type.count} · ${points(type.weight)} pt${type.weight === 1 ? '' : 's'} c/u</strong></li>`).join('')}</ul></section></div>
     ${history.length ? `<section class="card specific-history"><h2>Historial de simulacros específicos</h2><div class="rounded-list">${history.map(result => `<a href="${route(result.id)}">${esc(new Date(result.date).toLocaleString('es-ES'))} · ${result.score}% · ${result.items.length} ejercicios${result.retry ? ' · Repetición' : ''}</a>`).join('')}</div></section>` : ''}`;
 }
 
@@ -83,7 +84,7 @@ function attemptView() {
         <button class="btn" type="submit">${transcribing ? 'Corregir respuestas' : 'Entregar simulacro'}</button></div>
       ${active.slots.map(({ id, weight }, index) => {
         const exercise = specificExercises.get(id);
-        return `<article class="card exam-item" data-specific-item="${id}"><div class="eyebrow">${index + 1} de ${active.slots.length} · ${esc(specificTitle(exercise.formatId))} · ${points(weight)} puntos</div>
+        return `<article class="card exam-item" data-specific-item="${id}"><div class="eyebrow">${index + 1} de ${active.slots.length} · ${esc(specificTitle(exercise.formatId))} · ${points(weight)} ${weight === 1 ? 'punto' : 'puntos'}</div>
           <h2>${esc(exercise.title)}</h2><p>${paragraphs(exercise.prompt)}</p>${scenario(exercise)}${fieldsFor(exercise, id, active.answers[id], false, paper)}</article>`;
       }).join('')}
     </form>`;
@@ -111,7 +112,7 @@ function resultView(result) {
     ${result.items.map((entry, index) => {
       const exercise = specificExercises.get(entry.id);
       const content = exercise ? `<h3>${esc(exercise.title)}</h3><p>${paragraphs(exercise.prompt)}</p>${scenario(exercise)}
-        ${fieldFeedback(checkFields(exercise, entry.given))}<h3>Solución paso a paso</h3><p>${paragraphs(exercise.solution)}</p><p class="small muted">${esc(exercise.source)}</p>`
+        ${fieldFeedback(checkFields(exercise, entry.given))}${exercise.choices ? '' : `<h3>Solución paso a paso</h3><p>${paragraphs(exercise.solution)}</p>`}${compareCriteria(exercise.notes)}<p class="small muted">${esc(exercise.source)}</p>`
         : '<p>La variante se retiró del banco. Su puntuación se conserva en el historial.</p>';
       return `<details class="card e2-review"><summary>${index + 1}. ${esc(specificTitle(entry.format))} · ${entry.correct}/${entry.total} campos · ${points(entry.points)}/${points(entry.max)} pts</summary>${content}</details>`;
     }).join('')}`;
@@ -188,11 +189,12 @@ export function mountSpecificMock(element, id) {
     } catch (error) { element.querySelector('#specific-mock-error').textContent = error.message; }
   });
   element.addEventListener('input', event => {
-    if (!active || !event.target.hasAttribute('data-field')) return;
+    const field = event.target.closest('[data-field]');
+    if (!active || !field) return;
     if (active.phase === 'attempt' && !remainingSeconds(active.deadline)) return finish(true);
     const id = event.target.closest('[data-specific-item]').dataset.specificItem;
     active.answers[id] ??= [];
-    active.answers[id][Number(event.target.dataset.field)] = event.target.value;
+    active.answers[id][Number(field.dataset.field)] = event.target.value;
     persist();
     if (active.phase === 'attempt') updateClock();
   });

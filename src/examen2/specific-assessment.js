@@ -7,12 +7,13 @@ export function selectSpecific(types, bank, previousIds = [], randomize = shuffl
   const previous = new Set(previousIds);
   const seen = new Set();
   const slots = [];
-  for (const { id, count, weight } of types) {
+  for (const { id, count, weight, pool: category } of types) {
     const block = bank.get(id);
-    if (!block || seen.has(id) || !Number.isInteger(count) || count < 0 || count > block.exercises.length ||
+    const candidates = block?.exercises.filter(item => !category || (item.pool ?? 'legacy') === category);
+    if (!block || candidates.some(item => seen.has(item.id)) || !Number.isInteger(count) || count < 0 || count > candidates.length ||
         !Number.isFinite(weight) || weight < 0.1 || weight > 100) throw Error(`Revisa la configuración del tipo «${block?.title ?? id}».`);
-    seen.add(id);
-    const pool = randomize(block.exercises);
+    candidates.forEach(item => seen.add(item.id));
+    const pool = randomize(candidates);
     const preferred = pool.filter(item => !previous.has(item.id));
     const fallback = pool.filter(item => previous.has(item.id));
     slots.push(...[...preferred, ...fallback].slice(0, count).map(item => ({ id: item.id, weight })));
